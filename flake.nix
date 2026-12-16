@@ -14,6 +14,7 @@
       specialArgs = { inherit inputs; };
       modules = [
         ./hosts/macbook
+        ./modules/libinput-tools.nix
         nixos-hardware.nixosModules.apple-macbook-pro-11-5
         home-manager.nixosModules.home-manager
         {
