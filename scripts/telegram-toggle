@@ -1,0 +1,25 @@
+#!/bin/sh
+if ! hyprctl clients | grep -qi 'org.telegram.desktop'; then
+  /run/current-system/sw/bin/Telegram &
+
+  for i in $(seq 1 100); do
+    ADDR=0x$(hyprctl clients | awk '/Window [0-9a-f]+ -> Telegram/{print $2; exit}')
+    if [ -n "$ADDR" ] && [ "$ADDR" != "0x" ]; then
+      sleep 0.2
+      hyprctl eval "hl.dispatch(hl.dsp.window.resize({ x = 1204, y = 1396, exact = true, window = 'address:$ADDR' }))"
+      hyprctl eval "hl.dispatch(hl.dsp.window.move({ x = 2236, y = 44, window = 'address:$ADDR' }))"
+      break
+    fi
+    sleep 0.1
+  done
+
+  exit 0
+fi
+
+hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special("telegram"))'
+
+# focus-popout
+sleep 0.1
+if hyprctl monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:telegram' for m in json.load(sys.stdin)) else 1)"; then
+  hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(org.telegram.desktop)$" }))'
+fi

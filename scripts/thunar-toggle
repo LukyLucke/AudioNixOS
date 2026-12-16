@@ -1,0 +1,31 @@
+#!/bin/sh
+HYPRCTL=/run/current-system/sw/bin/hyprctl
+
+LAUNCHED=0
+if ! $HYPRCTL clients | grep -qi 'class: thunar'; then
+  LAUNCHED=1
+  /run/current-system/sw/bin/thunar &
+  for i in $(seq 1 30); do
+    $HYPRCTL clients | grep -qi 'class: thunar' && break
+    sleep 0.1
+  done
+fi
+
+ADDR=$($HYPRCTL clients | awk '/class: thunar/{print $2; exit}')
+if [ -n "$ADDR" ]; then
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.resize({ x = 1204, y = 1396, exact = true, window = 'address:$ADDR' }))"
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ x = 0, y = 44, window = 'address:$ADDR' }))"
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ workspace = 'special:thunar', follow = false, window = 'address:$ADDR' }))"
+fi
+
+if [ "$LAUNCHED" -eq 1 ]; then
+  $HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("thunar"))'
+else
+  $HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("thunar"))'
+fi
+
+# focus-popout
+sleep 0.1
+if hyprctl monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:thunar' for m in json.load(sys.stdin)) else 1)"; then
+  hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(thunar)$" }))'
+fi

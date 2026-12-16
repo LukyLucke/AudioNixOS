@@ -1,0 +1,12 @@
+#!/bin/sh
+ACT=$(hyprctl activeworkspace -j | jq -r .id)
+F=/tmp/showdesktop-$ACT
+mv_to() { hyprctl dispatch "hl.dsp.window.move({ workspace = '$1', follow = false, window = 'address:$2' })" >/dev/null; }
+if [ -s "$F" ]; then
+  while read -r a; do mv_to "$ACT" "$a"; done < "$F"
+  rm -f "$F"
+else
+  hyprctl clients -j | jq -r --argjson ws "$ACT" '.[] | select(.workspace.id==$ws and .mapped and (.class|test("retro")|not)) | .address' > "$F"
+  while read -r a; do mv_to "special:desk" "$a"; done < "$F"
+  hyprctl eval 'hl.plugin.hyprwinwrap.focus("cool-retro-term.")' >/dev/null
+fi

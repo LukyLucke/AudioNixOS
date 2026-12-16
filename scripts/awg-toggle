@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+case "$1" in
+  on)  systemctl start awg0 ;;
+  off) systemctl stop awg0 ;;
+  *)   if systemctl is-active --quiet awg0; then systemctl stop awg0; else systemctl start awg0; fi ;;
+esac
+if systemctl is-active --quiet awg0; then
+  notify-send "AmneziaWG" "awg0 is ON"
+else
+  notify-send "AmneziaWG" "awg0 is OFF"
+fi

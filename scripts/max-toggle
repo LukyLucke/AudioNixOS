@@ -1,0 +1,19 @@
+#!/bin/sh
+if ! pgrep -x max >/dev/null 2>&1; then
+  hyprctl eval 'hl.dispatch(hl.dsp.exec_cmd("/run/current-system/sw/bin/max"))'
+
+  for _ in $(seq 1 50); do
+    if hyprctl clients | grep -qi 'class: max'; then
+      break
+    fi
+    sleep 0.1
+  done
+fi
+
+hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special("max"))'
+
+# focus-popout
+sleep 0.1
+if hyprctl monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:max' for m in json.load(sys.stdin)) else 1)"; then
+  hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(max)$" }))'
+fi

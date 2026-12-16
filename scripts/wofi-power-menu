@@ -1,0 +1,27 @@
+#!/bin/sh
+
+choice=$(printf '%s\n' \
+  'reboot' \
+  'rebuild-switch' \
+  'poweroff' \
+  'sleep' \
+  'hibernate' \
+| wofi --show dmenu --prompt 'Power:' --insensitive)
+
+case "$choice" in
+  reboot)
+    systemctl reboot
+    ;;
+  rebuild-switch)
+    pkexec nixos-rebuild switch
+    ;;
+  poweroff)
+    systemctl poweroff
+    ;;
+  sleep)
+    systemctl suspend
+    ;;
+  hibernate)
+    systemctl hibernate
+    ;;
+esac

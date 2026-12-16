@@ -1,0 +1,34 @@
+#!/bin/sh
+HC=/run/current-system/sw/bin/hyprctl
+addr() { $HC clients -j | python3 -c 'import json,sys
+print(next((c["address"] for c in json.load(sys.stdin) if c["class"]=="Happ"),""))'; }
+
+A=$(addr)
+LAUNCHED=0
+if [ -z "$A" ]; then
+  LAUNCHED=1
+  /run/current-system/sw/bin/happ >/dev/null 2>&1 &
+  for i in $(seq 1 200); do
+    A=$(addr)
+    [ -n "$A" ] && break
+    sleep 0.1
+  done
+  if [ -n "$A" ]; then
+    sleep 0.3
+    X=$($HC clients -j | python3 -c 'import json,sys,subprocess
+a="'$A'"
+w=next(c["size"][0] for c in json.load(sys.stdin) if c["address"]==a)
+m=json.loads(subprocess.check_output(["/run/current-system/sw/bin/hyprctl","monitors","-j"]))[0]
+print(m["x"]+m["width"]-w-20)')
+    $HC eval "hl.dispatch(hl.dsp.window.move({ x = $X, y = 44, window = 'address:$A' }))"
+    $HC eval "hl.dispatch(hl.dsp.window.move({ workspace = 'special:happ', follow = false, window = 'address:$A' }))"
+  fi
+  [ "$1" = "start" ] && exit 0
+fi
+
+$HC eval 'hl.dispatch(hl.dsp.workspace.toggle_special("happ"))'
+
+sleep 0.1
+if $HC monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:happ' for m in json.load(sys.stdin)) else 1)"; then
+  $HC eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(Happ)$" }))'
+fi

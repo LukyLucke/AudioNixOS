@@ -1,0 +1,8 @@
+#!/bin/sh
+HC=/run/current-system/sw/bin/hyprctl
+WS=$($HC activeworkspace -j | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
+A=$($HC clients -j | python3 -c 'import json,sys
+l=[c for c in json.load(sys.stdin) if c["workspace"]["name"]=="special:minimized"]
+l.sort(key=lambda c:c["focusHistoryID"])
+print(l[0]["address"] if l else "")')
+[ -n "$A" ] && $HC eval "hl.dispatch(hl.dsp.window.move({ workspace = '$WS', window = 'address:$A' }))"

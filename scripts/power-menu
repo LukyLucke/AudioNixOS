@@ -1,0 +1,57 @@
+#!/bin/sh
+
+# Find an available terminal emulator
+for term in kitty alacritty foot wezterm ghostty tilix; do
+  if command -v "$term" >/dev/null 2>&1; then
+    TERMINAL="$term"
+    break
+  fi
+done
+
+choice=$(printf '%s\n' \
+  'reboot' \
+  'rebuild-switch' \
+  'poweroff' \
+  'sleep' \
+  'hibernate' \
+| dmenu -i -p 'Power:')
+
+case "$choice" in
+  reboot)
+    systemctl reboot
+    ;;
+  rebuild-switch)
+    case "$TERMINAL" in
+      kitty)
+        kitty -e sh -c 'sudo nixos-rebuild switch; exec zsh'
+        ;;
+      alacritty)
+        alacritty -e sh -c 'sudo nixos-rebind switch; exec zsh'
+        ;;
+      foot)
+        foot -e sh -c 'sudo nixos-rebuild switch; exec zsh'
+        ;;
+      wezterm)
+        wezterm start -- sh -c 'sudo nixos-rebuild switch; exec zsh'
+        ;;
+      ghostty)
+        ghostty -e sh -c 'sudo nixos-rebuild switch; exec zsh'
+        ;;
+      tilix)
+        tilix -a app-new-window -e 'sudo nixos-rebuild switch; exec zsh'
+        ;;
+      *)
+        notify-send "Power menu" "No supported terminal found"
+        ;;
+    esac
+    ;;
+  poweroff)
+    systemctl poweroff
+    ;;
+  sleep)
+    systemctl suspend
+    ;;
+  hibernate)
+    systemctl hibernate
+    ;;
+esac

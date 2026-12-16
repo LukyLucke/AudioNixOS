@@ -1,0 +1,19 @@
+#!/bin/sh
+C=io.elementary.terminal
+W="class:$C"
+getws() { hyprctl clients -j | jq -r --arg c "$C" '.[] | select(.class==$c) | .workspace.id' | head -1; }
+CUR=$(getws)
+if [ -z "$CUR" ]; then
+  io.elementary.terminal >/dev/null 2>&1 &
+  for i in $(seq 1 24); do sleep 0.25; CUR=$(getws); [ -n "$CUR" ] && break; done
+fi
+ACT=$(hyprctl activeworkspace -j | jq -r .id)
+if [ "$CUR" = "$ACT" ]; then
+  hyprctl dispatch "hl.dsp.window.move({ workspace = 'special:stash', follow = false, window = '$W' })"
+else
+  hyprctl dispatch "hl.dsp.window.move({ workspace = $ACT, follow = false, window = '$W' })"
+  hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$W' })"
+  hyprctl dispatch "hl.dsp.window.resize({ x = 1920, y = 540, window = '$W' })"
+  hyprctl dispatch "hl.dsp.window.move({ x = 0, y = 0, window = '$W' })"
+  hyprctl dispatch "hl.dsp.focus({ window = '$W' })"
+fi

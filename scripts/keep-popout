@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+import json, os, subprocess, sys, time
+
+PCT = int(os.environ.get("KEEP_PCT", "35"))
+URL = "https://keep.google.com"
+APPS = ["keep-roman", "keep-gabdag", "keep-apfel"]
+ST = os.path.expanduser("~/.cache/keep-popout.json")
+
+def hc(*a, j=False):
+    r = subprocess.run(["hyprctl"] + (["-j"] if j else []) + list(a),
+                       capture_output=True, text=True)
+    return json.loads(r.stdout) if j else r.stdout
+
+def dp(*a):
+    hc("dispatch", *a)
+
+def L(code):
+    hc("dispatch", code)
+
+def client(cls):
+    for c in hc("clients", j=True):
+        if c["class"] == cls:
+            return c
+
+def geom():
+    m = next(x for x in hc("monitors", j=True) if x.get("focused"))
+    s = m["scale"]
+    w, h = int(m["width"] / s), int(m["height"] / s)
+    top, bot = m["reserved"][1], m["reserved"][3]
+    return m["x"], m["y"] + top, w, h - top - bot, w * PCT // 100
+
+def load():
+    try:
+        return json.load(open(ST))
+    except Exception:
+        return {"cur": 0, "visible": False}
+
+def save(s):
+    json.dump(s, open(ST, "w"))
+
+def sel(cls):
+    return f"class:^({cls})$"
+
+def place(cls, shown):
+    mx, my, mw, mh, pw = geom()
+    c = client(cls)
+    if not c:
+        return
+    if not c["floating"]:
+        L(f"hl.dsp.window.float({{window='{sel(cls)}', action='enable'}})")
+    if not c["pinned"]:
+        L(f"hl.dsp.window.pin({{window='{sel(cls)}', action='enable'}})")
+    L(f"hl.dsp.window.resize({{window='{sel(cls)}', x={pw}, y={mh}, relative=false}})")
+    x = mx + mw - pw if shown else mx + mw + 30
+    L(f"hl.dsp.window.move({{window='{sel(cls)}', x={x}, y={my}, relative=false}})")
+
+def ensure(cls):
+    if client(cls):
+        return
+    subprocess.Popen(
+        ["firefox", "--no-remote", "-P", cls, "--name", cls,
+         "--new-window", URL],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True)
+    for _ in range(60):
+        time.sleep(0.5)
+        if client(cls):
+            break
+    place(cls, False)
+    time.sleep(0.3)
+
+def show(cls):
+    ensure(cls)
+    place(cls, True)
+    L(f"hl.dsp.focus({{window='{sel(cls)}'}})")
+
+def hide(cls):
+    if client(cls):
+        place(cls, False)
+        L("hl.dsp.focus({last=true})")
+
+def main():
+    act = sys.argv[1] if len(sys.argv) > 1 else "next"
+    s = load()
+    cur = APPS[s["cur"]]
+    if act == "esc":
+        a = hc("activewindow", j=True)
+        if a.get("class", "") in APPS:
+            hide(a["class"]); s["visible"] = False; save(s)
+        else:
+            L("hl.dsp.send_shortcut({mods='', key='Escape', window='activewindow'})")
+        return
+    if act == "hide":
+        hide(cur); s["visible"] = False
+    elif not s["visible"]:
+        show(cur); s["visible"] = True
+    else:
+        hide(cur)
+        s["cur"] = (s["cur"] + 1) % len(APPS)
+        show(APPS[s["cur"]])
+    save(s)
+
+main()

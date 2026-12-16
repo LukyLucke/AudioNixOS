@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+
+# Toggle a full-width, top-anchored Thunar dual-pane dropdown.
+
+SPECIAL_WORKSPACE='thunar'
+THUNAR_HEIGHT_PERCENT=30
+
+get_thunar_address() {
+    hyprctl -j clients | python3 -c '
+import json, sys
+clients = json.load(sys.stdin)
+for client in clients:
+    if client.get("class", "").lower() == "thunar":
+        print(client["address"])
+        break
+'
+}
+
+get_monitor_geometry() {
+    hyprctl -j monitors | python3 -c '
+import json, sys
+monitors = json.load(sys.stdin)
+monitor = monitors[0]
+print(monitor["width"], monitor["height"])
+'
+}
+
+read -r MONITOR_WIDTH MONITOR_HEIGHT <<< "$(get_monitor_geometry)"
+
+THUNAR_WIDTH="$MONITOR_WIDTH"
+THUNAR_HEIGHT=$(( MONITOR_HEIGHT * THUNAR_HEIGHT_PERCENT / 100 ))
+
+THUNAR_ADDRESS="$(get_thunar_address)"
+
+# If Thunar already exists, toggle its special workspace.
+if [ -n "$THUNAR_ADDRESS" ]; then
+    hyprctl dispatch "togglespecialworkspace $SPECIAL_WORKSPACE"
+    exit 0
+fi
+
+# Launch Thunar as a floating window.
+hyprctl dispatch "exec [float] thunar"
+
+# Wait for Thunar to create its window.
+for _ in {1..30}; do
+    sleep 0.1
+
+    THUNAR_ADDRESS="$(get_thunar_address)"
+
+    if [ -n "$THUNAR_ADDRESS" ]; then
+        # Make it exactly full-width and 30% of monitor height.
+        hyprctl dispatch "resizewindowpixel exact $THUNAR_WIDTH $THUNAR_HEIGHT,address:$THUNAR_ADDRESS"
+
+        # Put it at the very top-left corner: no top gap.
+        hyprctl dispatch "movewindowpixel exact 0 0,address:$THUNAR_ADDRESS"
+
+        # Put it into the special workspace.
+        hyprctl dispatch "movetoworkspacesilent special:$SPECIAL_WORKSPACE,address:$THUNAR_ADDRESS"
+
+        # Show the special workspace.
+        hyprctl dispatch "togglespecialworkspace $SPECIAL_WORKSPACE"
+        exit 0
+    fi
+done
