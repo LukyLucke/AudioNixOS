@@ -1,0 +1,5 @@
+*.bak*
+*.backup*
+awg0.conf
+wireguard/
+backups/

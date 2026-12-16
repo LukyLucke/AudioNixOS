@@ -1,0 +1,558 @@
+-- Hyprland 0.57 Lua configuration for uniarm
+
+-- Monitor: Xiaomi ultrawide, 3440x1440 @ 180 Hz
+hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1.5 })
+
+hl.monitor({
+  output = "DP-1",
+  mode = "3440x1440@180",
+  position = "0x0",
+  scale = 1,
+})
+
+hl.env("XCURSOR_THEME", "Adwaita")
+hl.env("XCURSOR_SIZE", "32")
+hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
+
+hl.config({
+  general = {
+    gaps_in = 5,
+    gaps_out = 10,
+    border_size = 2,
+    col = {
+      active_border = "rgba(33ccffee)",
+          inactive_border = "rgba(595959aa)",
+    },
+    layout = "dwindle",
+    resize_on_border = true,
+  },
+
+  decoration = {
+    dim_special = 0,
+    rounding = 10,
+    active_opacity = 1.0,
+    inactive_opacity = 1.0,
+    dim_inactive = false,
+    blur = {
+      enabled = true,
+      size = 3,
+      passes = 1,
+      vibrancy = 0.1696,
+    },
+  },
+
+  cursor = {
+    no_hardware_cursors = true,
+  },
+
+  misc = {
+    focus_on_activate = false,
+    vrr = 1,
+  },
+
+  input = {
+    kb_layout = "us,ru",
+    follow_mouse = 1,
+    special_fallthrough = false,
+    touchpad = {
+      natural_scroll = true,
+    },
+    sensitivity = 0,
+  },
+})
+
+-- Animation curves
+hl.curve("wind", {
+  type = "bezier",
+  points = { { 0.05, 0.9 }, { 0.1, 1.05 } },
+})
+
+hl.curve("winIn", {
+  type = "bezier",
+  points = { { 0.1, 1.1 }, { 0.1, 1.1 } },
+})
+
+hl.curve("winOut", {
+  type = "bezier",
+  points = { { 0.3, -0.3 }, { 0, 1 } },
+})
+
+hl.curve("liner", {
+  type = "bezier",
+  points = { { 1, 1 }, { 1, 1 } },
+})
+
+-- Animations
+hl.animation({ leaf = "windows", enabled = true, speed = 6, bezier = "wind", style = "slide" })
+hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, bezier = "winIn", style = "slide" })
+hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "winOut", style = "slide" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 6, bezier = "wind", style = "slide" })
+hl.animation({ leaf = "border", enabled = true, speed = 1, bezier = "liner" })
+hl.animation({ leaf = "borderangle", enabled = true, speed = 30, bezier = "liner", style = "loop" })
+hl.animation({ leaf = "fade", enabled = true, speed = 10, bezier = "default" })
+hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "wind" })
+hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, bezier = "wind", style = "slidefade 100%" })
+
+-- Firefox / Floorp Picture-in-Picture:
+-- floating, pinned, movable, initially anchored bottom-right
+hl.window_rule({
+  name = "browser-picture-in-picture",
+  match = {
+    class = "^(firefox|floorp|Floorp)$",
+    title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$",
+  },
+  float = true,
+  pin = true,
+  keep_aspect_ratio = true,
+  size = "(monitor_w/4) (monitor_h/4)",
+  move = { "(monitor_w-window_w-12)", "(monitor_h-window_h-12)" },
+})
+
+-- Stack multiple Picture-in-Picture popups upward from the bottom-right corner.
+local pip_class = "^(firefox|floorp|Floorp)$"
+local pip_title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$"
+local pip_gap = 12
+
+local function is_picture_in_picture(win)
+  if not win or not win.class or not win.title then
+    return false
+  end
+
+  local class = win.class:lower()
+  local title = win.title:lower()
+
+  return (class == "firefox" or class == "floorp")
+    and title == "picture-in-picture"
+end
+
+function stack_picture_in_pictures()
+  local active = hl.get_active_monitor()
+  if not active then
+    return
+  end
+
+  local popups = {}
+
+  for _, win in ipairs(hl.get_windows({ floating = true })) do
+    if is_picture_in_picture(win)
+      and win.monitor
+      and win.monitor.name == active.name
+      and win.size
+      and win.size.y > 0 then
+      table.insert(popups, win)
+    end
+  end
+
+
+
+  if #popups == 0 then
+    return
+  end
+
+  table.sort(popups, function(a, b)
+    return a.at.y < b.at.y
+  end)
+
+  local bottom_y = active.height - 12
+
+  for index = #popups, 1, -1 do
+    local win = popups[index]
+    local popup_width = win.size.x
+    local popup_height = win.size.y
+
+    bottom_y = bottom_y - popup_height
+
+
+    hl.dispatch(hl.dsp.window.move({
+      x = active.width - popup_width - 12,
+      y = bottom_y,
+      window = "address:" .. win.address,
+    }))
+
+    bottom_y = bottom_y - pip_gap
+  end
+end
+
+-- Automatically restack Picture-in-Picture popups when their count changes.
+local last_pip_count = -1
+
+local function count_picture_in_pictures()
+  local count = 0
+
+  for _, win in ipairs(hl.get_windows({ floating = true })) do
+    if is_picture_in_picture(win) then
+      count = count + 1
+    end
+  end
+
+  return count
+end
+
+local function watch_picture_in_pictures()
+  local count = count_picture_in_pictures()
+
+  if count ~= last_pip_count then
+    last_pip_count = count
+
+    if count > 1 then
+      stack_picture_in_pictures()
+    end
+  end
+end
+
+hl.timer(function()
+  watch_picture_in_pictures()
+end, {
+  timeout = 500,
+  type = "repeat",
+})
+
+-- Launcher, lock, logout
+hl.bind("CTRL + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout current next"))
+hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+hl.bind("SUPER + Escape", hl.dsp.exec_cmd("wlogout"))
+
+-- Screenshots
+hl.bind("SUPER + Print", hl.dsp.exec_cmd([[sh -c 'grim -g "$(slurp)" - | wl-copy']]))
+hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grim - | wl-copy"))
+
+-- Audio and brightness
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { ["repeat"] = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { ["repeat"] = true })
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
+hl.bind("XF86AudioMicMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"))
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -q s +5%"), { ["repeat"] = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q s 5%-"), { ["repeat"] = true })
+
+-- Move floating windows with ALT + Left Mouse Button
+hl.bind("ALT + mouse:272", hl.dsp.window.drag(), { mouse = true })
+
+-- Window management
+-- Start the hyprshell visual window switcher daemon
+hl.on("hyprland.start", function()
+  hl.exec_cmd("hyprshell run")
+end)
+
+hl.bind("SUPER + X", hl.dsp.window.close())
+hl.bind("CTRL + Q", hl.dsp.window.close())
+hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("hyprctl dispatch exit"))
+
+hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+hl.bind("SUPER + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
+
+hl.bind("SUPER + LEFT", hl.dsp.window.move({ direction = "left" }))
+hl.bind("SUPER + RIGHT", hl.dsp.window.move({ direction = "right" }))
+hl.bind("SUPER + UP", hl.dsp.window.move({ direction = "up" }))
+hl.bind("SUPER + DOWN", hl.dsp.window.move({ direction = "down" }))
+
+hl.bind("ALT + LEFT", hl.dsp.focus({ direction = "left" }))
+hl.bind("ALT + RIGHT", hl.dsp.focus({ direction = "right" }))
+hl.bind("ALT + UP", hl.dsp.focus({ direction = "up" }))
+hl.bind("ALT + DOWN", hl.dsp.focus({ direction = "down" }))
+hl.bind("ALT + Tab", function()
+  hl.dispatch(hl.dsp.window.cycle_next())
+  hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+end)
+hl.bind("ALT + SHIFT + Tab", function()
+  hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+  hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+end)
+
+hl.bind("SUPER + CTRL + LEFT", hl.dsp.window.resize({ x = -40, y = 0 }), { ["repeat"] = true })
+hl.bind("SUPER + CTRL + RIGHT", hl.dsp.window.resize({ x = 40, y = 0 }), { ["repeat"] = true })
+hl.bind("SUPER + CTRL + UP", hl.dsp.window.resize({ x = 0, y = -40 }), { ["repeat"] = true })
+hl.bind("SUPER + CTRL + DOWN", hl.dsp.window.resize({ x = 0, y = 40 }), { ["repeat"] = true })
+
+-- Workspaces: Super+1 through Super+0 (workspace 10)
+for i = 1, 9 do
+  hl.bind("CTRL + " .. i, hl.dsp.focus({ workspace = tostring(i) }))
+  hl.bind("CTRL + SHIFT + " .. i, hl.dsp.window.move({ workspace = tostring(i) }))
+end
+
+hl.bind("CTRL + 0", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/workspace10-kate"))
+hl.bind("CTRL + SHIFT + 0", hl.dsp.window.move({ workspace = "10" }))
+
+-- Persistent workspaces 1-10
+hl.workspace_rule({ workspace = "1", persistent = true })
+hl.workspace_rule({ workspace = "2", persistent = true })
+hl.workspace_rule({ workspace = "3", persistent = true })
+hl.workspace_rule({ workspace = "4", persistent = true })
+hl.workspace_rule({ workspace = "5", persistent = true })
+hl.workspace_rule({ workspace = "6", persistent = true })
+hl.workspace_rule({ workspace = "7", persistent = true })
+hl.workspace_rule({ workspace = "8", persistent = true })
+hl.workspace_rule({ workspace = "9", persistent = true })
+hl.workspace_rule({ workspace = "10", persistent = true })
+hl.window_rule({
+  name = "kate-ws10",
+  match = { class = "^(org\\.kde\\.kate)$" },
+  workspace = "10 silent",
+})
+
+-- Minimized workspace
+  hl.bind("SUPER + SHIFT + H", hl.dsp.workspace.toggle_special("minimized"))
+
+  -- Thunar dropdown: left side, full height, 35% width, above all windows
+  hl.bind("CTRL + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle"))
+
+  hl.window_rule({
+    name = "thunar-dropdown",
+    match = { class = "^(thunar|Thunar)$" },
+                 float = true,
+                 workspace = "special:thunar",
+                 size = "(monitor_w*0.35) (monitor_h-44)",
+                 move = "0 44",
+  })
+
+  hl.workspace_rule({
+    workspace = "special:thunar",
+    animation = "slidefade -100%",
+  })
+
+  -- Perplexity (Floorp) dropdown: left side, same geometry as Thunar
+  hl.bind("CTRL + A", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/perplexity-toggle"))
+
+  hl.window_rule({
+    name = "perplexity-dropdown",
+    match = { class = "^(perplexity-pop)$" },
+                 float = true,
+                 workspace = "special:perplexity",
+                 size = "(monitor_w*0.35) (monitor_h-44)",
+                 move = "0 44",
+  })
+
+  hl.workspace_rule({
+    workspace = "special:perplexity",
+    animation = "slidefade -100%",
+  })
+
+  -- qBittorrent: bottom slide-up dropdown
+  hl.bind("CTRL + U", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qbittorrent-toggle"))
+
+  hl.window_rule({
+    name = "qbittorrent-dropdown",
+    match = { class = "^(org\\.qbittorrent\\.qBittorrent)$" },
+    float = true,
+    pin = false,
+    workspace = "special:qbittorrent",
+    size = "(monitor_w*0.7) (monitor_h*0.7)",
+    move = { "((monitor_w-window_w)/2)", "((monitor_h-window_h)/2)" },
+    suppress_event = "activate activatefocus",
+})
+
+  hl.workspace_rule({
+    workspace = "special:qbittorrent",
+    animation = "slidefadevert 100%",
+  })
+
+  -- MAX: right-side pop-out
+  hl.window_rule({
+    name = "max-popout",
+    match = { class = "^(max)$" },
+    float = true,
+    pin = false,
+    workspace = "special:max silent",
+    size = "(monitor_w*0.35) (monitor_h-44)",
+    move = { "(monitor_w-window_w)", "44" },
+  })
+
+  -- Audio applications open on workspace 5
+  hl.window_rule({
+    name = "audio-apps-workspace-5",
+    match = {
+      class = "^(renoise|Renoise|ardour|Ardour|carla|Carla|qjackctl|QjackCtl|audacity|Audacity|strawberry|Strawberry|pavucontrol|Pavucontrol|pulsemixer|PulseMixer)$",
+    },
+    workspace = "5 silent",
+  })
+
+  -- Float plugin, VST, and editor windows
+  hl.window_rule({
+    name = "audio-plugin-windows-float",
+    match = {
+      title = "(?i)(vst|vst3|plugin|plug-in|editor|synth|sampler|effect|fx|zyn|carla|patchbay|matrix|mixer|settings|preferences|properties|instrument|browser)",
+    },
+    float = true,
+  })
+
+  -- DMS Spotlight: quick Left Ctrl tap sends Ctrl+F24 through keyd
+  hl.bind("F24", hl.dsp.exec_cmd("dms ipc call spotlight toggle"))
+
+  -- Mission Center
+  hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("missioncenter"))
+
+  -- Telegram: slide in from the right, always on top
+  hl.bind("CTRL + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
+  hl.bind("ALT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
+
+  hl.window_rule({
+  name = "telegram-dropdown",
+  match = { class = "^(org\\.telegram\\.desktop)$" },
+  float = true,
+  pin = false,
+  workspace = "special:telegram silent",
+  size = "(monitor_w*0.35) monitor_h",
+  move = { "(monitor_w-window_w)", "0" },
+})
+
+  -- Wofi launcher: Tab + `
+  hl.bind("TAB + GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/wofi-toggle"))
+  hl.bind("GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/tildaz --toggle"))
+  -- Wofi power menu: Super + P
+  hl.bind("SUPER + P", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/wofi-power-menu"))
+
+  -- Mouse bindings temporarily disabled pending Lua mouse-dispatcher syntax
+  -- hl.bind("SUPER + mouse:272", hl.dsp.window.move())
+  -- hl.bind("SUPER + mouse:273", hl.dsp.window.resize())
+
+  -- Autostart
+  hl.on("hyprland.start", function()
+  hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+  hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+  hl.exec_cmd("hypridle")
+  hl.exec_cmd("nm-applet")
+  hl.exec_cmd("blueman-applet")
+  hl.exec_cmd("systemctl --user start hyprland-session.target")
+  hl.exec_cmd("bash /home/uniarm/.config/hypr/start-hyprwinwrap.sh")
+  hl.exec_cmd("bash /home/uniarm/.config/hypr/start-kate.sh")
+  hl.exec_cmd("sh -c 'sleep 3; $HOME/.local/bin/hypr-session-restore'")
+  hl.exec_cmd("sh -c '$HOME/.local/bin/hypr-session-loop >/dev/null 2>&1 &'")
+  end)
+
+  hl.env("QS_ICON_THEME", "Adwaita")
+
+-- DMS Include Configs
+
+-- Show desktop toggle
+hl.bind("SUPER + D", function()
+  hl.plugin.hyprwinwrap.focus("cool-retro-term.")
+end)
+
+require("dms.cursor")
+
+-- hyprwinwrap: Cool Retro Term as desktop background
+
+if hl.plugin.hyprwinwrap ~= nil then
+  hl.plugin.hyprwinwrap.window({
+    class = "cool-retro-term.",
+    layer = 0,
+    pos_x = 0,
+    pos_y = 0,
+    size_x = 100,
+    size_y = 100
+  })
+end
+
+-- MAX: toggle its pop-out
+hl.bind("CTRL + M", hl.dsp.exec_cmd(
+  os.getenv("HOME") .. "/.local/bin/max-toggle"
+))
+
+hl.window_rule({
+  name = "happ-float",
+  match = { class = "Happ" },
+  float = true,
+  pin = false,
+  workspace = "special:happ silent",
+})
+
+-- Gaming: workspace 3
+hl.window_rule({
+  name = "gaming-launchers-ws3",
+  match = { class = "(net\\.lutris\\.Lutris|net\\.davidotek\\.pupgui2)" },
+  float = true,
+  center = true,
+  workspace = "3 silent",
+})
+
+hl.window_rule({
+  name = "wine-windows-ws3",
+  match = { class = ".*\\.[Ee][Xx][Ee]", xwayland = true },
+  float = true,
+  workspace = "3 silent",
+})
+
+hl.window_rule({
+  name = "proton-games-ws3",
+  match = { class = "steam_app_.*" },
+  workspace = "3 silent",
+})
+
+-- Autostart apps
+hl.on("hyprland.start", function()
+  hl.exec_cmd("wayswitch-gui --tray")
+  hl.exec_cmd("floorp")
+  hl.exec_cmd("/run/current-system/sw/bin/max")
+  hl.exec_cmd("/run/current-system/sw/bin/thunar", { workspace = "special:thunar silent" })
+  hl.exec_cmd("floorp --no-remote --name perplexity-pop -P perplexity https://www.perplexity.ai", { workspace = "special:perplexity silent" })
+  hl.exec_cmd("sleep 3 && " .. os.getenv("HOME") .. "/.local/bin/telegram-toggle")
+  hl.exec_cmd("sleep 5 && " .. os.getenv("HOME") .. "/.local/bin/happ-toggle start")
+end)
+
+-- Happ and minimize binds
+hl.bind("SUPER + H", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/happ-toggle"))
+hl.bind("CTRL + H", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
+hl.bind("CTRL + SHIFT + H", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/unminimize"))
+
+-- Happ tray click -> toggle special:happ
+hl.on("hyprland.start", function()
+  hl.exec_cmd("python3 /home/uniarm/happtray.py")
+end)
+
+-- Unibook additions
+hl.config({ xwayland = { force_zero_scaling = true } })
+hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("kbdlight up"), { ["repeat"] = true })
+hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("kbdlight down"), { ["repeat"] = true })
+
+-- Touchpad: two-finger click = right click
+hl.config({ input = { touchpad = { clickfinger_behavior = true } } })
+
+-- Elementary Terminal dropdown: Shift + Enter
+
+hl.window_rule({
+  name = "dropdown-term",
+  match = { class = "^io\\.elementary\\.terminal$" },
+  workspace = "special:term",
+  float = true,
+  size = "1920 540",
+  move = "0 0",
+})
+
+hl.animation({ leaf = "specialWorkspace", enabled = false })
+hl.window_rule({
+  name = "term-anim",
+  match = { class = "io.elementary.terminal" },
+  animation = "slide top",
+})
+
+-- Start CRT desktop background at login
+hl.on("hyprland.start", function()
+  hl.exec_cmd("bash /home/uniarm/.config/hypr/start-hyprwinwrap.sh")
+end)
+
+-- Cmd+D (arrives as CTRL+D via keyd): show desktop / restore windows
+hl.bind("CTRL + D", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/show-desktop"))
+
+-- TildaZ at login
+hl.on("hyprland.start", function()
+  hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/tildaz")
+end)
+
+-- Shift+Enter: new regular Elementary Terminal window
+
+-- Launch a terminal when the special:term workspace is created empty
+hl.on("workspace.created", function(ws)
+  if not ws.is_empty then return end
+  if ws.name ~= "special:term" and ws.addressable_name ~= "special:term" then return end
+  hl.exec_cmd("io.elementary.terminal -n")
+end)
+
+-- Shift+Enter: Google Keep (Waydroid)
+-- hl.bind("SHIFT + Return", hl.dsp.exec_cmd("waydroid app launch com.google.android.keep"))
+-- Cmd+Enter: new Elementary Terminal window
+hl.bind("CTRL + Return", hl.dsp.exec_cmd("io.elementary.terminal -n"))
+
+-- Keep pop-outs (3 Firefox profiles)
+hl.bind("CTRL + K", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout next"))
+hl.bind("Escape", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout esc"))
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+hl.gesture({ fingers = 3, direction = "up", action = "special", special = "thunar" })
