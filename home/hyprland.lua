@@ -394,6 +394,11 @@ hl.window_rule({
   move = { "(monitor_w-window_w)", "0" },
 })
 
+  hl.workspace_rule({
+    workspace = "special:telegram",
+    animation = "slidefade 100%",
+  })
+
   -- Wofi launcher: Tab + `
   hl.bind("TAB + GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/wofi-toggle"))
   hl.bind("GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/tildaz --toggle"))
