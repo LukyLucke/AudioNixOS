@@ -62,6 +62,7 @@ in
     ../../WaySwitch/packaging/nix/module.nix
     ../../modules/keyd-cmd.nix
     ../../modules/editor.nix
+    ../../modules/thermal.nix
   ];
 
   # -------------------------------------------------------------------
