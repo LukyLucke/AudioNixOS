@@ -1,0 +1,16 @@
+#!/bin/sh
+# usage: popout-geom left|right|top  ->  "x y w h" in logical px of the focused monitor
+WIDTH_PCT=35
+TOP_PCT=3.7
+STRIP_PCT=45
+hyprctl monitors -j | python3 -c "
+import json,sys
+mode=sys.argv[1]
+m=[x for x in json.load(sys.stdin) if x['focused']][0]
+w=round(m['width']/m['scale']); h=round(m['height']/m['scale'])
+ox,oy=m['x'],m['y']
+pw=round(w*$WIDTH_PCT/100); top=round(h*$TOP_PCT/100)
+if mode=='top': print(ox, oy, w, round(h*$STRIP_PCT/100))
+elif mode=='left': print(ox, oy+top, pw, h-top)
+else: print(ox+w-pw, oy+top, pw, h-top)
+" "$1"
