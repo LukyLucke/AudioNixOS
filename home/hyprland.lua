@@ -1,7 +1,14 @@
 -- Hyprland 0.57 Lua configuration for uniarm
 
--- Monitor: Xiaomi ultrawide, 3440x1440 @ 180 Hz
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1.5 })
+-- Monitors: laptop panel (eDP-1) and external Xiaomi ultrawide (DP-1, 3440x1440 @ 180 Hz)
+hl.monitor({
+  output = "eDP-1",
+  mode = "preferred",
+  position = "auto",
+  scale = 1.5,
+  -- The bar is 70px tall but only reserves 30px; add the missing 40px so tiled windows stop above it.
+  reserved_area = { top = 0, bottom = 40, left = 0, right = 0 },
+})
 
 hl.monitor({
   output = "DP-1",
@@ -21,7 +28,7 @@ hl.config({
     border_size = 2,
     col = {
       active_border = "rgba(33ccffee)",
-          inactive_border = "rgba(595959aa)",
+      inactive_border = "rgba(595959aa)",
     },
     layout = "dwindle",
     resize_on_border = true,
@@ -88,7 +95,6 @@ hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, bezier = "winIn", 
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "winOut", style = "slide" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed = 6, bezier = "wind", style = "slide" })
 hl.animation({ leaf = "border", enabled = true, speed = 1, bezier = "liner" })
-hl.animation({ leaf = "borderangle", enabled = true, speed = 30, bezier = "liner", style = "loop" })
 hl.animation({ leaf = "fade", enabled = true, speed = 10, bezier = "default" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "wind" })
 hl.animation({ leaf = "specialWorkspace", enabled = true, speed = 5, bezier = "wind", style = "slidefade 100%" })
@@ -300,8 +306,8 @@ hl.window_rule({
     match = { class = "^(thunar|Thunar)$" },
                  float = true,
                  workspace = "special:thunar silent",
-                 size = "(monitor_w*0.35) (monitor_h-70)",
-                 move = "0 0",
+                 size = "(monitor_w*0.35) (monitor_h-90)",
+                 move = "0 10",
   })
 
   hl.workspace_rule({
@@ -317,8 +323,8 @@ hl.window_rule({
     match = { class = "^(perplexity-pop)$" },
                  float = true,
                  workspace = "special:perplexity silent",
-                 size = "(monitor_w*0.35) (monitor_h-70)",
-                 move = "0 0",
+                 size = "(monitor_w*0.35) (monitor_h-90)",
+                 move = "0 10",
   })
 
   hl.workspace_rule({
@@ -352,8 +358,8 @@ hl.window_rule({
     float = true,
     pin = false,
     workspace = "special:max silent",
-    size = "(monitor_w*0.35) (monitor_h-70)",
-    move = { "(monitor_w-window_w)", "0" },
+    size = "(monitor_w*0.35) (monitor_h-90)",
+    move = { "(monitor_w-window_w)", "10" },
   })
 
   -- Audio applications open on workspace 5
@@ -390,8 +396,8 @@ hl.window_rule({
   float = true,
   pin = false,
   workspace = "special:telegram silent",
-  size = "(monitor_w*0.35) (monitor_h-70)",
-  move = { "(monitor_w-window_w)", "0" },
+  size = "(monitor_w*0.35) (monitor_h-90)",
+  move = { "(monitor_w-window_w)", "10" },
 })
 
   hl.workspace_rule({

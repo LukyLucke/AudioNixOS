@@ -7,6 +7,7 @@ import json, subprocess, sys
 WIDTH_PCT = 35   # width of left/right popouts, % of screen
 STRIP_PCT = 45   # height of the top strip, % of usable height
 GAP = 0          # extra pixels kept clear of the bar
+MARGIN = 10      # same as gaps_out in hyprland.lua
 
 def hc(*a):
     return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
@@ -22,6 +23,7 @@ for lvl in hc("layers").get(m["name"], {}).get("levels", {}).values():
             else:              bot = max(bot, h - l["y"])
 top = max(top, m["reserved"][1]); bot = max(bot, m["reserved"][3])
 top += GAP if top else 0; bot += GAP if bot else 0
+top += MARGIN; bot += MARGIN
 ox, oy = m["x"], m["y"] + top
 uw, uh = w, h - top - bot
 pw = round(uw * WIDTH_PCT / 100)
