@@ -293,7 +293,7 @@ hl.window_rule({
   hl.bind("SUPER + SHIFT + H", hl.dsp.workspace.toggle_special("minimized"))
 
   -- Thunar dropdown: left side, full height, 35% width, above all windows
-  hl.bind("CTRL + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle"))
+  hl.bind("SUPER + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle"))
 
   hl.window_rule({
     name = "thunar-dropdown",
@@ -559,9 +559,6 @@ hl.bind("CTRL + Return", hl.dsp.exec_cmd("io.elementary.terminal -n"))
 hl.bind("CTRL + K", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout next"))
 hl.bind("Escape", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout esc"))
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-hl.gesture({ fingers = 3, direction = "up", action = "special", special = "thunar" })
-hl.gesture({ fingers = 2, direction = "pinchout", action = function() hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle") end })
-hl.gesture({ fingers = 2, direction = "pinchin",  action = function() hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle") end })
 
 -- Alt + Backspace -> Delete, Alt + Up/Down -> PageUp/PageDown
 
