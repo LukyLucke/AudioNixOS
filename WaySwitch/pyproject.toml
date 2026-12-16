@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wayswitch"
+version = "1.2.5"
+description = "Автоисправление раскладки клавиатуры ru/en для Linux на Wayland"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT AND CC-BY-SA-4.0" }
+dependencies = ["evdev>=1.6", "PyGObject>=3.46"]
+
+[project.urls]
+Repository = "https://github.com/Wetoshkin/WaySwitch"
+Issues = "https://github.com/Wetoshkin/WaySwitch/issues"
+Releases = "https://github.com/Wetoshkin/WaySwitch/releases"
+
+[project.scripts]
+wayswitch = "wayswitch.cli:main"
+wayswitch-gui = "wayswitch.gui.app:main"
+
+[tool.setuptools.packages.find]
+include = ["wayswitch*"]
+
+[tool.setuptools.package-data]
+wayswitch = ["data/*.gz", "data/LICENSE", ".update-source", "locale/*/LC_MESSAGES/*.po",
+             "locale/*/LC_MESSAGES/*.mo"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["extension", "packaging"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

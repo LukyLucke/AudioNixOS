@@ -1,0 +1,27 @@
+# Maintainer: Wetoshkin <12889519+Wetoshkin@users.noreply.github.com>
+# Пакет для Arch, CachyOS, EndeavourOS, Manjaro. Готов к публикации в AUR;
+# собрать локально: cd packaging/arch && makepkg -si
+pkgname=wayswitch
+epoch=1
+pkgver=1.2.5
+pkgrel=1
+pkgdesc="Fixes words typed in the wrong keyboard layout on Wayland (ru/en)"
+arch=('any')
+url="https://github.com/Wetoshkin/WaySwitch"
+license=('MIT' 'CC-BY-SA-4.0')
+depends=('python' 'python-evdev' 'python-gobject' 'gtk4' 'libadwaita' 'libxkbcommon' 'wayland')
+optdepends=('gnome-shell: расширение для переключения раскладки в GNOME'
+            'gnome-shell-extension-appindicator: значок в верхней панели GNOME'
+            'ibus: запасной способ переключения раскладки в GNOME'
+            'pipewire: звук при исправлении (pw-play)')
+backup=('etc/xdg/autostart/wayswitch-session.desktop')
+install=wayswitch.install
+# Полный коммит исключает зависимость контрольной суммы от самого PKGBUILD в теге.
+_commit=fd5f75b3d2ffbdd7a2c63f2660ae1400a354dc86
+source=("$pkgname-$pkgver.tar.gz::$url/archive/$_commit.tar.gz")
+sha256sums=('e16fba7548780177da84e5c8e478fe8711603db486c3a820dc6b277c019fd30b')
+
+package() {
+    cd "WaySwitch-$_commit"
+    bash tools/stage.sh "$pkgdir" /usr/lib/wayswitch aur
+}

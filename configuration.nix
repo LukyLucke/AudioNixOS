@@ -57,10 +57,10 @@ in
   #   Community hardware profile for this exact MacBook model.
   # -------------------------------------------------------------------
   imports = [
-    ./hardware-configuration.nix
+    ./hosts/unibook/hardware-configuration.nix
     ./happ.nix
     ./WaySwitch/packaging/nix/module.nix
-    <nixos-hardware/apple/macbook-pro/11-5>
+    ./modules/keyd-cmd.nix
   ];
 
   # -------------------------------------------------------------------
@@ -70,6 +70,8 @@ in
   # VS Code, some drivers, and certain proprietary software.
   # -------------------------------------------------------------------
   nixpkgs.config.allowUnfree = true;
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
 
   # ===================================================================
   # BOOT AND HARDWARE
@@ -155,30 +157,6 @@ in
   # Physical Control key:
   #   - Acts as Super / Command
   # ===================================================================
-  services.keyd = {
-    enable = true;
-    keyboards = {
-      default = {
-        ids = [ "*" ];
-        settings = {
-          main = {
-            leftmeta = "overload(control, f24)";
-            rightmeta = "overload(rcmd, f24)";
-            leftcontrol = "leftmeta";
-            rightcontrol = "rightmeta";
-          };
-          meta = {
-            c = "C-c";
-          };
-          control = { c = "C-insert"; };
-          "rcmd:C" = {
-            up = "pageup";
-            down = "pagedown";
-          };
-        };
-      };
-    };
-  };
 
   # ===================================================================
   # GRAPHICS: INTEL DEFAULT

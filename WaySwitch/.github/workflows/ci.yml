@@ -1,0 +1,216 @@
+name: ci
+on:
+  push:
+    branches: [main]
+    tags: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  development-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Проверка публикуемой истории
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA=origin/main
+          fi
+          python -I tools/dev_workflow.py check --base "$BASE_SHA" --fallback-base origin/main
+
+  test:
+    needs: development-policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Системные библиотеки
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon0 libwayland-client0 xkb-data gettext rpm
+      - run: pip install pytest ruff evdev
+      - run: python -m ruff check .
+      - run: python -m pytest -q
+      - name: Синтаксис расширения
+        run: |
+          node --input-type=module --check < extension/wayswitch@wetoshkin.github.io/extension.js
+          node tests/test_extension_focus.cjs
+          node tests/test_extension_typing.cjs
+          node tests/test_extension_replacement.cjs
+
+  nix:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+        with:
+          nix_path: nixpkgs=https://github.com/NixOS/nixpkgs/archive/1d060086d60cb76a40cf37109f979d88a5bd6396.tar.gz
+          enable_kvm: false
+      - name: Сборка и проверка Nix-пакета
+        run: nix-build --no-out-link -E 'let pkgs = import <nixpkgs> {}; in pkgs.callPackage ./packaging/nix/package.nix {}'
+
+  deb:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Индекс apt
+        run: sudo apt-get update
+      - name: Сборка .deb
+        run: bash tools/build_deb.sh
+      - name: Первая установка через передачу пакетному менеджеру
+        run: |
+          sudo apt-get install -y dpkg-dev
+          mkdir /tmp/wayswitch-ci-repository
+          cp dist/*.deb /tmp/wayswitch-ci-repository/
+          (cd /tmp/wayswitch-ci-repository && dpkg-scanpackages . /dev/null > Packages)
+          # Only the artifact just built in this disposable job is trusted locally.
+          echo 'deb [trusted=yes] file:/tmp/wayswitch-ci-repository ./' | sudo tee /etc/apt/sources.list.d/wayswitch-ci.list
+          sudo apt-get update
+          PYTHONPATH=. python3 tools/smoke_companion_install.py
+      - name: Смок-проверка
+        run: |
+          wayswitch version
+          python3 -c "import wayswitch, wayswitch.cli"
+          test -f /usr/lib/systemd/user/wayswitch.service
+          result=0
+          LC_ALL=ru_RU.UTF-8 LANGUAGE=ru dbus-run-session -- wayswitch doctor --delay 1 > report.txt || result=$?
+          test "$result" -le 1
+          grep -Fx "WaySwitch $(wayswitch version | cut -d' ' -f2)" report.txt
+          grep -F 'Демон недоступен по D-Bus' report.txt
+          dbus-run-session -- python3 tools/smoke_cli_i18n.py
+      - name: Настоящие GTK-виджеты персонального словаря
+        run: |
+          sudo apt-get install -y xvfb
+          PYTHONPATH=. dbus-run-session -- xvfb-run -a python3 tools/smoke_personal_dictionary.py
+      - name: "Настоящие GTK-виджеты: адаптивная геометрия"
+        run: |
+          PYTHONPATH=. dbus-run-session -- xvfb-run -a python3 tools/smoke_gui_geometry.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayswitch-deb
+          path: dist/*.deb
+
+  rpm:
+    needs: test
+    runs-on: ubuntu-latest
+    container: fedora:41
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка .rpm
+        run: dnf install -y rpm-build python3 bsdtar && bash tools/build_rpm.sh
+      - name: Установка собранного пакета
+        run: dnf install -y ./dist/*.noarch.rpm
+      - name: Смок-проверка
+        run: |
+          wayswitch version
+          test -f /usr/lib/systemd/user/wayswitch.service
+          python3 -c "import sys; sys.path.insert(0, '/usr/lib/wayswitch'); import wayswitch.gui.app, wayswitch.daemon"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayswitch-rpm
+          path: dist/*.rpm
+
+  arch:
+    needs: test
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка опубликованного источника и сборка текущих исходников
+        run: |
+          pacman -Syu --noconfirm base-devel sudo
+          useradd -m b
+          mkdir -p /pkg
+          cp -r packaging/arch/. /pkg/
+          chown -R b /pkg
+          su b -c "cd /pkg && makepkg --verifysource --nodeps"
+          tar --exclude='./.git' --transform='flags=r;s,^\.,WaySwitch-ci,' \
+            -czf /pkg/wayswitch-ci.tar.gz .
+          digest=$(sha256sum /pkg/wayswitch-ci.tar.gz | cut -d ' ' -f 1)
+          printf '\n_commit=ci\nsource=("wayswitch-ci.tar.gz")\nsha256sums=("%s")\n' "$digest" >> /pkg/PKGBUILD
+          su b -c "cd /pkg && makepkg --nodeps"
+          pacman -U --noconfirm /pkg/wayswitch-*.pkg.tar.zst
+          wayswitch version
+          test "$(cat /usr/lib/wayswitch/wayswitch/.update-source)" = aur
+          diff -r --exclude=__pycache__ --exclude=.update-source wayswitch /usr/lib/wayswitch/wayswitch
+
+  flatpak:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Flatpak и GNOME SDK 50
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder
+          # Как в CI Flatpak: разрешить bubblewrap на одноразовом runner Ubuntu 24.04.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo systemctl reload apparmor
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.gnome.Platform//50 org.gnome.Sdk//50
+      - name: Сборка .flatpak
+        run: bash tools/build_flatpak.sh build/flatpak
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayswitch-flatpak
+          path: build/flatpak/WaySwitch-Settings.flatpak
+          if-no-files-found: error
+
+  development-gate:
+    if: always()
+    needs: [development-policy, test, deb, rpm, arch, flatpak, appimage, nix]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Результат всех проверок и сборок
+        env:
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          results = json.loads(os.environ["JOB_RESULTS"])
+          failed = [name for name, job in results.items() if job["result"] != "success"]
+          if failed:
+              print("Failed or skipped: " + ", ".join(failed))
+              sys.exit(1)
+          print("All required checks and package builds passed")
+          PY
+
+  appimage:
+    needs: test
+    # Зависимости AppImage зафиксированы для glibc 2.39 (Ubuntu 24.04).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Инструменты сборки AppImage
+        run: sudo apt-get update && sudo apt-get install -y python3 dpkg squashfs-tools xvfb python3-pyatspi scrot
+      - name: Сборка .AppImage
+        run: python3 tools/build_appimage.py build/appimage
+      - name: Проверка значка в готовом AppImage
+        run: |
+          cd build/appimage
+          ./WaySwitch-Settings-x86_64.AppImage --appimage-extract .DirIcon > /dev/null
+          cmp squashfs-root/.DirIcon ../../packaging/icons/io.github.Wetoshkin.WaySwitch.png
+      - name: Первый запуск готового AppImage под C
+        run: |
+          xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- \
+            python3 tests/appimage_locale_smoke.py \
+              build/appimage/WaySwitch-Settings-x86_64.AppImage build/appimage-smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wayswitch-appimage-smoke
+          path: build/appimage-smoke/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wayswitch-appimage
+          path: build/appimage/WaySwitch-Settings-x86_64.AppImage
+          if-no-files-found: error

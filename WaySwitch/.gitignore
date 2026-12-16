@@ -1,0 +1,37 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+.toast
+.lucid
+.anthropic
+.gemini
+.superpowers/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.claude/
+.codex/
+.remember/
+/AGENTS.md
+/[Cc][Ll][Aa][Uu][Dd][Ee].[Mm][Dd]
+* (conflicted copy *).*
+.env
+.env.*
+
+# Лендинг wayswitch.wetoshkin.ru — публикуется на свой сервер, в репозиторий не попадает.
+/site/
+# Фото экрана из переписки, не часть проекта.
+/screen/
+# Архивы макетов дизайна.
+/WaySwitch*.zip
+# Скриншоты проверки в браузере.
+/.playwright-mcp/

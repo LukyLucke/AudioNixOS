@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=WaySwitch Settings
+Name[ru]=Настройки WaySwitch
+Comment=Settings for the native WaySwitch keyboard correction service
+Comment[ru]=Настройки нативной службы исправления раскладки WaySwitch
+Exec=wayswitch-gui
+Icon=io.github.Wetoshkin.WaySwitch.Gui
+Terminal=false
+Categories=Utility;Accessibility;
+StartupNotify=true
+DBusActivatable=false
