@@ -25,7 +25,7 @@ def sync():
     if r == last[0]:
         return
     last[0] = r
-    run(HC, "eval", "hl.monitor({ output = 'eDP-1', mode = 'preferred', position = 'auto', scale = 1.5, reserved_area = { top = 0, bottom = 0, left = %d, right = 0 } })" % r)
+    run(HC, "eval", "hl.monitor({ output = '%s', mode = 'preferred', position = 'auto', scale = %s, reserved_area = { top = 0, bottom = 0, left = %d, right = 0 } })" % (m["name"], m["scale"], r))
 sync()
 path = "%s/hypr/%s/.socket2.sock" % (os.environ["XDG_RUNTIME_DIR"], os.environ["HYPRLAND_INSTANCE_SIGNATURE"])
 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
