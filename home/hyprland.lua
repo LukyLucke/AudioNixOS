@@ -310,7 +310,7 @@ hl.window_rule({
   })
 
   -- Perplexity (Floorp) dropdown: left side, same geometry as Thunar
-  hl.bind("CTRL + A", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/perplexity-toggle"))
+  hl.bind("SUPER + A", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/perplexity-toggle"))
 
   hl.window_rule({
     name = "perplexity-dropdown",
@@ -563,3 +563,10 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.gesture({ fingers = 3, direction = "up", action = "special", special = "thunar" })
 hl.gesture({ fingers = 3, direction = "pinchout", action = function() hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle") end })
 hl.gesture({ fingers = 3, direction = "pinchin",  action = function() hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle") end })
+
+-- Alt + Backspace -> Delete, Alt + Up/Down -> PageUp/PageDown
+
+-- Alt + Backspace -> Delete, Alt + Up/Down -> PageUp/PageDown
+hl.bind("ALT + BackSpace", hl.dsp.send_shortcut({ mods = "", key = "Delete" }))
+hl.bind("ALT + Up",        hl.dsp.send_shortcut({ mods = "", key = "Prior" }))
+hl.bind("ALT + Down",      hl.dsp.send_shortcut({ mods = "", key = "Next" }))
