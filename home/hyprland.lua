@@ -491,6 +491,7 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("floorp --no-remote --name perplexity-pop -P perplexity https://www.perplexity.ai", { workspace = "special:perplexity silent" })
   hl.exec_cmd("sleep 3 && " .. os.getenv("HOME") .. "/.local/bin/telegram-toggle")
   hl.exec_cmd("sleep 5 && " .. os.getenv("HOME") .. "/.local/bin/happ-toggle start")
+  hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle --watch")
 end)
 
 -- Happ and minimize binds

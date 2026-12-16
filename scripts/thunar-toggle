@@ -1,6 +1,52 @@
 #!/bin/sh
 HYPRCTL=/run/current-system/sw/bin/hyprctl
 
+if [ "$1" = "--watch" ]; then
+exec python3 - <<'PYEOF'
+import fcntl, json, os, socket, subprocess, sys
+HC = "/run/current-system/sw/bin/hyprctl"
+GEOM = os.path.expanduser("~/.local/bin/popout-geom")
+lock = open(os.environ["XDG_RUNTIME_DIR"] + "/thunar-reserve-watch.lock", "w")
+try:
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except OSError:
+    sys.exit(0)
+def run(*a):
+    return subprocess.run(a, capture_output=True, text=True).stdout
+last = [None]
+def sync():
+    mons = json.loads(run(HC, "monitors", "-j"))
+    m = next((x for x in mons if x["name"] == "eDP-1"), None)
+    if not m:
+        return
+    r = 0
+    if m["specialWorkspace"]["name"] == "special:thunar":
+        r = int(run(GEOM, "left").split()[2])
+    if r == last[0]:
+        return
+    last[0] = r
+    run(HC, "eval", "hl.monitor({ output = 'eDP-1', mode = 'preferred', position = 'auto', scale = 1.5, reserved_area = { top = 0, bottom = 0, left = %d, right = 0 } })" % r)
+sync()
+path = "%s/hypr/%s/.socket2.sock" % (os.environ["XDG_RUNTIME_DIR"], os.environ["HYPRLAND_INSTANCE_SIGNATURE"])
+s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+s.connect(path)
+buf = b""
+while True:
+    d = s.recv(4096)
+    if not d:
+        break
+    buf += d
+    while b"\n" in buf:
+        line, buf = buf.split(b"\n", 1)
+        ev = line.decode(errors="ignore")
+        if ev.startswith("configreloaded"):
+            last[0] = None
+            sync()
+        elif ev.startswith("activespecial>>"):
+            sync()
+PYEOF
+fi
+
 LAUNCHED=0
 if ! $HYPRCTL clients | grep -qi 'class: thunar'; then
   LAUNCHED=1
@@ -19,13 +65,8 @@ if [ -n "$ADDR" ]; then
   $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ workspace = 'special:thunar', follow = false, window = 'address:$ADDR' }))"
 fi
 
-if [ "$LAUNCHED" -eq 1 ]; then
-  $HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("thunar"))'
-else
-  $HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("thunar"))'
-fi
+$HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("thunar"))'
 
-# focus-popout
 sleep 0.1
 if hyprctl monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:thunar' for m in json.load(sys.stdin)) else 1)"; then
   hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(thunar)$" }))'
