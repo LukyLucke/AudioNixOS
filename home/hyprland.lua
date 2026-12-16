@@ -494,7 +494,6 @@ hl.on("hyprland.start", function()
 end)
 
 -- Happ and minimize binds
-hl.bind("SUPER + H", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/happ-toggle"))
 hl.bind("CTRL + H", hl.dsp.window.move({ workspace = "special:minimized", follow = false }))
 hl.bind("CTRL + SHIFT + H", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/unminimize"))
 
