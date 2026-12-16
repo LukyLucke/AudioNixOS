@@ -1,3 +1,5 @@
+# ARCHIVED: not imported by flake.nix, so it has no effect on the system.
+# Kept for reference. Safe to delete.
 { lib, stdenv, fetchurl, autoPatchelfHook, dpkg, makeWrapper, pkgs }:
 
 let

@@ -1,3 +1,5 @@
+# ARCHIVED: not imported by flake.nix, so it has no effect on the system.
+# Kept for reference. Safe to delete.
 { config, pkgs, lib, ... }:
 
 let
@@ -5,8 +7,8 @@ let
     (builtins.fetchTarball "https://github.com/NixOS/nixpkgs/archive/nixpkgs-unstable.tar.gz")
     { config = config.nixpkgs.config; };
 
-  qmltermwidgetPkg = pkgs.qt6Packages.callPackage ./qmltermwidget.nix { };
-  hyprwinwrapPkg = pkgs.callPackage ./hyprwinwrap.nix {
+  qmltermwidgetPkg = pkgs.qt6Packages.callPackage ../packages/qmltermwidget.nix { };
+  hyprwinwrapPkg = pkgs.callPackage ../packages/hyprwinwrap.nix {
     hyprland = unstable.hyprland;
     hyprlandPlugins = unstable.hyprlandPlugins;
   };
@@ -22,8 +24,8 @@ let
 in
 {
   imports = [
-    ./happ.nix
-    ./WaySwitch/packaging/nix/module.nix
+    ../packages/happ.nix
+    ../WaySwitch/packaging/nix/module.nix
   ];
 
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
@@ -98,9 +100,9 @@ in
 
   # ---- Hyprland Lua config, session scripts, user files ----
   environment.etc."hypr/hyprland-user.lua".source = ./hyprland.lua;
-  environment.etc."hypr/hypr-session-save.sh" = { source = ./hypr-session-save.sh; mode = "0755"; };
-  environment.etc."hypr/hypr-session-restore.sh" = { source = ./hypr-session-restore.sh; mode = "0755"; };
-  environment.etc."hypr/hypr-session-loop.sh" = { source = ./hypr-session-loop.sh; mode = "0755"; };
+  environment.etc."hypr/hypr-session-save.sh" = { source = ../hypr-session-save.sh; mode = "0755"; };
+  environment.etc."hypr/hypr-session-restore.sh" = { source = ../hypr-session-restore.sh; mode = "0755"; };
+  environment.etc."hypr/hypr-session-loop.sh" = { source = ../hypr-session-loop.sh; mode = "0755"; };
   environment.etc."hypr/user".source = ./user-files;
 
   systemd.tmpfiles.rules =

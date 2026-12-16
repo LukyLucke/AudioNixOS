@@ -20,8 +20,8 @@ let
       FontSize = "16";
     };
   };
-  qmltermwidgetPkg = pkgs.qt6Packages.callPackage ../../qmltermwidget.nix { };
-  hyprwinwrapPkg = pkgs.callPackage ../../hyprwinwrap.nix {
+  qmltermwidgetPkg = pkgs.qt6Packages.callPackage ../../packages/qmltermwidget.nix { };
+  hyprwinwrapPkg = pkgs.callPackage ../../packages/hyprwinwrap.nix {
     hyprland = unstable.hyprland;
     hyprlandPlugins = unstable.hyprlandPlugins;
   };
@@ -58,7 +58,7 @@ in
   # -------------------------------------------------------------------
   imports = [
     ./hardware-configuration.nix
-    ../../happ.nix
+    ../../packages/happ.nix
     ../../WaySwitch/packaging/nix/module.nix
     ../../modules/keyd-cmd.nix
     ../../modules/editor.nix

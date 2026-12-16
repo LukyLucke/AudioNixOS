@@ -1,3 +1,5 @@
+# Location: packages/ = custom-built apps (where to get them and how to build them).
+# Edit this file only when updating the app's version or source.
 {
   lib,
   stdenv,
