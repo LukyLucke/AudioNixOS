@@ -13,7 +13,7 @@
       system = "x86_64-linux";
       specialArgs = { inherit inputs; };
       modules = [
-        ./configuration.nix
+        ./hosts/macbook
         nixos-hardware.nixosModules.apple-macbook-pro-11-5
         home-manager.nixosModules.home-manager
         {

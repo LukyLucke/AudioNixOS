@@ -20,8 +20,8 @@ let
       FontSize = "16";
     };
   };
-  qmltermwidgetPkg = pkgs.qt6Packages.callPackage ./qmltermwidget.nix { };
-  hyprwinwrapPkg = pkgs.callPackage ./hyprwinwrap.nix {
+  qmltermwidgetPkg = pkgs.qt6Packages.callPackage ../../qmltermwidget.nix { };
+  hyprwinwrapPkg = pkgs.callPackage ../../hyprwinwrap.nix {
     hyprland = unstable.hyprland;
     hyprlandPlugins = unstable.hyprlandPlugins;
   };
@@ -57,11 +57,11 @@ in
   #   Community hardware profile for this exact MacBook model.
   # -------------------------------------------------------------------
   imports = [
-    ./hosts/unibook/hardware-configuration.nix
-    ./happ.nix
-    ./WaySwitch/packaging/nix/module.nix
-    ./modules/keyd-cmd.nix
-    ./modules/editor.nix
+    ./hardware-configuration.nix
+    ../../happ.nix
+    ../../WaySwitch/packaging/nix/module.nix
+    ../../modules/keyd-cmd.nix
+    ../../modules/editor.nix
   ];
 
   # -------------------------------------------------------------------
@@ -992,7 +992,7 @@ in
     { domain = "uniarm"; type = "-"; item = "memlock"; value = "unlimited"; }
   ];
 
-  environment.etc."hypr/hyprland-user.lua".source = ./home/hyprland.lua;
+  environment.etc."hypr/hyprland-user.lua".source = ../../home/hyprland.lua;
   systemd.tmpfiles.rules = [
     "d /home/uniarm/.config/hypr 0755 uniarm users -"
     "L+ /home/uniarm/.config/hypr/hyprland.lua - - - - /etc/hypr/hyprland-user.lua"
