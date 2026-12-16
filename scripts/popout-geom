@@ -1,19 +1,34 @@
 #!/bin/sh
 # usage: popout-geom left|right|top|center [W% H%]  ->  "x y w h" in logical px of the focused monitor
-WIDTH_PCT=35
-TOP_PCT=3.7
-STRIP_PCT=45
-hyprctl monitors -j | python3 -c "
-import json,sys
-mode=sys.argv[1]
-m=[x for x in json.load(sys.stdin) if x['focused']][0]
-w=round(m['width']/m['scale']); h=round(m['height']/m['scale'])
-ox,oy=m['x'],m['y']
-pw=round(w*$WIDTH_PCT/100); top=round(h*$TOP_PCT/100)
-if mode=='top': print(ox, oy, w, round(h*$STRIP_PCT/100))
-elif mode=='left': print(ox, oy+top, pw, h-top)
-elif mode=='center':
-    cw=round(w*float(sys.argv[2])/100); ch=round(h*float(sys.argv[3])/100)
-    print(ox+(w-cw)//2, oy+(h-ch)//2, cw, ch)
-else: print(ox+w-pw, oy+top, pw, h-top)
-" "$@"
+# The usable area is the screen minus any dms:bar bar, read live from Hyprland,
+# so windows can never cover the bar. Size/position settings are the numbers below.
+exec python3 - "$@" <<'PYEOF'
+import json, subprocess, sys
+WIDTH_PCT = 35   # width of left/right popouts, % of screen
+STRIP_PCT = 45   # height of the top strip, % of usable height
+GAP = 0          # extra pixels kept clear of the bar
+
+def hc(*a):
+    return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
+
+mode = sys.argv[1]
+m = [x for x in hc("monitors") if x["focused"]][0]
+w = round(m["width"] / m["scale"]); h = round(m["height"] / m["scale"])
+top = bot = 0
+for lvl in hc("layers").get(m["name"], {}).get("levels", {}).values():
+    for l in lvl:
+        if l["namespace"].startswith("dms:bar"):
+            if l["y"] < h / 2: top = max(top, l["y"] + l["h"])
+            else:              bot = max(bot, h - l["y"])
+top = max(top, m["reserved"][1]); bot = max(bot, m["reserved"][3])
+top += GAP if top else 0; bot += GAP if bot else 0
+ox, oy = m["x"], m["y"] + top
+uw, uh = w, h - top - bot
+pw = round(uw * WIDTH_PCT / 100)
+if mode == "top":      print(ox, oy, uw, round(uh * STRIP_PCT / 100))
+elif mode == "left":   print(ox, oy, pw, uh)
+elif mode == "center":
+    cw = round(uw * float(sys.argv[2]) / 100); ch = round(uh * float(sys.argv[3]) / 100)
+    print(ox + (uw - cw) // 2, oy + (uh - ch) // 2, cw, ch)
+else:                  print(ox + uw - pw, oy, pw, uh)
+PYEOF

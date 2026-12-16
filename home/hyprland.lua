@@ -300,8 +300,8 @@ hl.window_rule({
     match = { class = "^(thunar|Thunar)$" },
                  float = true,
                  workspace = "special:thunar silent",
-                 size = "(monitor_w*0.35) (monitor_h*0.963)",
-                 move = "0 (monitor_h*0.037)",
+                 size = "(monitor_w*0.35) (monitor_h-70)",
+                 move = "0 0",
   })
 
   hl.workspace_rule({
@@ -317,8 +317,8 @@ hl.window_rule({
     match = { class = "^(perplexity-pop)$" },
                  float = true,
                  workspace = "special:perplexity silent",
-                 size = "(monitor_w*0.35) (monitor_h*0.963)",
-                 move = "0 (monitor_h*0.037)",
+                 size = "(monitor_w*0.35) (monitor_h-70)",
+                 move = "0 0",
   })
 
   hl.workspace_rule({
@@ -352,8 +352,8 @@ hl.window_rule({
     float = true,
     pin = false,
     workspace = "special:max silent",
-    size = "(monitor_w*0.35) (monitor_h*0.963)",
-    move = { "(monitor_w-window_w)", "(monitor_h*0.037)" },
+    size = "(monitor_w*0.35) (monitor_h-70)",
+    move = { "(monitor_w-window_w)", "0" },
   })
 
   -- Audio applications open on workspace 5
@@ -390,7 +390,7 @@ hl.window_rule({
   float = true,
   pin = false,
   workspace = "special:telegram silent",
-  size = "(monitor_w*0.35) monitor_h",
+  size = "(monitor_w*0.35) (monitor_h-70)",
   move = { "(monitor_w-window_w)", "0" },
 })
 

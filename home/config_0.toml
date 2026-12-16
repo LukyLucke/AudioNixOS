@@ -21,10 +21,10 @@ dock_position = "top"
 width_percent = 100.0
 height_percent = 40.0
 offset_percent = 0.0
-opacity_percent = 100.0
+opacity_percent = 75.0
 
 [font]
-family            = "DejaVu Sans Mono"
+family            = "Terminus"
 glyph_fallback    = ["Noto Sans CJK KR", "Noto Color Emoji"]
 size_point        = 15
 cell_width_ratio  = 1.0
