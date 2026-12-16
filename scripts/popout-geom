@@ -1,5 +1,5 @@
 #!/bin/sh
-# usage: popout-geom left|right|top  ->  "x y w h" in logical px of the focused monitor
+# usage: popout-geom left|right|top|center [W% H%]  ->  "x y w h" in logical px of the focused monitor
 WIDTH_PCT=35
 TOP_PCT=3.7
 STRIP_PCT=45
@@ -12,5 +12,8 @@ ox,oy=m['x'],m['y']
 pw=round(w*$WIDTH_PCT/100); top=round(h*$TOP_PCT/100)
 if mode=='top': print(ox, oy, w, round(h*$STRIP_PCT/100))
 elif mode=='left': print(ox, oy+top, pw, h-top)
+elif mode=='center':
+    cw=round(w*float(sys.argv[2])/100); ch=round(h*float(sys.argv[3])/100)
+    print(ox+(w-cw)//2, oy+(h-ch)//2, cw, ch)
 else: print(ox+w-pw, oy+top, pw, h-top)
-" "$1"
+" "$@"

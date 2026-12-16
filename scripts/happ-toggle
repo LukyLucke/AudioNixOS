@@ -4,12 +4,8 @@ addr() { $HC clients -j | python3 -c 'import json,sys
 print(next((c["address"] for c in json.load(sys.stdin) if c["class"]=="Happ"),""))'; }
 
 center() {
-  set -- $($HC clients -j | python3 -c 'import json,sys,subprocess
-a=sys.argv[1]
-c=next(c for c in json.load(sys.stdin) if c["address"]==a)
-m=[x for x in json.loads(subprocess.check_output(["/run/current-system/sw/bin/hyprctl","monitors","-j"])) if x["focused"]][0]
-w=round(m["width"]/m["scale"]); h=round(m["height"]/m["scale"])
-print(m["x"]+(w-c["size"][0])//2, m["y"]+(h-c["size"][1])//2)' "$1")
+  set -- $($HOME/.local/bin/popout-geom center 35 36)
+  $HC eval "hl.dispatch(hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = 'address:$A' }))" >/dev/null
   $HC eval "hl.dispatch(hl.dsp.window.move({ x = $1, y = $2, window = 'address:$A' }))" >/dev/null
 }
 
