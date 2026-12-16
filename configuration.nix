@@ -9,11 +9,11 @@
 # generation from the boot menu.
 # =====================================================================
 
-{ config, pkgs, lib, ... }:
+{ inputs, config, pkgs, lib, ... }:
 
 
 let
-  unstable = import <nixos-unstable> { config = config.nixpkgs.config; };
+  unstable = import inputs.nixpkgs-unstable { system = "x86_64-linux"; config = config.nixpkgs.config; };
   sddm-astronaut-themed = pkgs.sddm-astronaut.override {
     themeConfig = {
       Font = "Noto Sans";
@@ -61,6 +61,7 @@ in
     ./happ.nix
     ./WaySwitch/packaging/nix/module.nix
     ./modules/keyd-cmd.nix
+    ./modules/editor.nix
   ];
 
   # -------------------------------------------------------------------
@@ -71,8 +72,6 @@ in
   # -------------------------------------------------------------------
   nixpkgs.config.allowUnfree = true;
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
-
   # ===================================================================
   # BOOT AND HARDWARE
   # ===================================================================
@@ -993,7 +992,7 @@ in
     { domain = "uniarm"; type = "-"; item = "memlock"; value = "unlimited"; }
   ];
 
-  environment.etc."hypr/hyprland-user.lua".source = ./hyprland.lua;
+  environment.etc."hypr/hyprland-user.lua".source = ./home/hyprland.lua;
   systemd.tmpfiles.rules = [
     "d /home/uniarm/.config/hypr 0755 uniarm users -"
     "L+ /home/uniarm/.config/hypr/hyprland.lua - - - - /etc/hypr/hyprland-user.lua"

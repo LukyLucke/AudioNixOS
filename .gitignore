@@ -1,5 +1,3 @@
-*.bak*
-*.backup*
-awg0.conf
-wireguard/
-backups/
+result
+result-*
+*.hm-bak
