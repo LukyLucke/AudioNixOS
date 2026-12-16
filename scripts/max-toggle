@@ -1,19 +1,26 @@
 #!/bin/sh
-if ! pgrep -x max >/dev/null 2>&1; then
-  hyprctl eval 'hl.dispatch(hl.dsp.exec_cmd("/run/current-system/sw/bin/max"))'
+HYPRCTL=/run/current-system/sw/bin/hyprctl
+place() {
+  ADDR=$($HYPRCTL clients -j | python3 -c "import json,sys;print(next((c['address'] for c in json.load(sys.stdin) if c['class']=='max'),''))")
+  [ -n "$ADDR" ] || return 1
+  set -- $($HOME/.local/bin/popout-geom right)
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = 'address:$ADDR' }))" >/dev/null
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ x = $1, y = $2, window = 'address:$ADDR' }))" >/dev/null
+}
 
+if ! pgrep -x max >/dev/null 2>&1; then
+  $HYPRCTL eval 'hl.dispatch(hl.dsp.exec_cmd("/run/current-system/sw/bin/max"))'
   for _ in $(seq 1 50); do
-    if hyprctl clients | grep -qi 'class: max'; then
-      break
-    fi
+    $HYPRCTL clients | grep -qi 'class: max' && break
     sleep 0.1
   done
+  sleep 0.3
 fi
 
-hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special("max"))'
+$HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("max"))'
 
-# focus-popout
 sleep 0.1
-if hyprctl monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:max' for m in json.load(sys.stdin)) else 1)"; then
-  hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(max)$" }))'
+if $HYPRCTL monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:max' for m in json.load(sys.stdin)) else 1)"; then
+  place
+  $HYPRCTL eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(max)$" }))'
 fi
