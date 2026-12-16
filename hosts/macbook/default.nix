@@ -792,6 +792,7 @@ in
   services.gpm.enable = true;
 
   environment.systemPackages = with pkgs; [
+    psmisc
     unzip
     ghostty
     pkgs.ranger pkgs.w3m pkgs.elinks pkgs.links2 pkgs.mc pkgs.btop pkgs.micro
