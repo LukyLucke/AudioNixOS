@@ -293,7 +293,7 @@ hl.window_rule({
   hl.bind("SUPER + SHIFT + H", hl.dsp.workspace.toggle_special("minimized"))
 
   -- Thunar dropdown: left side, full height, 35% width, above all windows
-  hl.bind("SUPER + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle"))
+  hl.bind("CTRL + E", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle"))
 
   hl.window_rule({
     name = "thunar-dropdown",
