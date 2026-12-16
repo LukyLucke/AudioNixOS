@@ -299,7 +299,7 @@ hl.window_rule({
     name = "thunar-dropdown",
     match = { class = "^(thunar|Thunar)$" },
                  float = true,
-                 workspace = "special:thunar",
+                 workspace = "special:thunar silent",
                  size = "(monitor_w*0.35) (monitor_h*0.963)",
                  move = "0 (monitor_h*0.037)",
   })
@@ -316,7 +316,7 @@ hl.window_rule({
     name = "perplexity-dropdown",
     match = { class = "^(perplexity-pop)$" },
                  float = true,
-                 workspace = "special:perplexity",
+                 workspace = "special:perplexity silent",
                  size = "(monitor_w*0.35) (monitor_h*0.963)",
                  move = "0 (monitor_h*0.037)",
   })
@@ -334,7 +334,7 @@ hl.window_rule({
     match = { class = "^(org\\.qbittorrent\\.qBittorrent)$" },
     float = true,
     pin = false,
-    workspace = "special:qbittorrent",
+    workspace = "special:qbittorrent silent",
     size = "(monitor_w*0.7) (monitor_h*0.7)",
     move = { "((monitor_w-window_w)/2)", "((monitor_h-window_h)/2)" },
     suppress_event = "activate activatefocus",
