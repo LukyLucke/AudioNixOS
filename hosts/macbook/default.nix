@@ -442,6 +442,7 @@ in
   # ===================================================================
   security.sudo.extraRules = [
     {
+      # These rules apply only to this user
       users = [ "uniarm" ];
       commands = [
         {
@@ -497,9 +498,13 @@ in
     shellAliases = {
       ll = "ls -lah";
       la = "ls -la";
+      # rebuild: apply the system configuration
       rebuild = "sudo nixos-rebuild switch";
+      # update: refreshes old-style channels and rebuilds; flake inputs are updated with `nix flake update` instead
       update = "sudo nix-channel --update && sudo nixos-rebuild switch";
+      # status <service>: show whether a service is running
       status = "systemctl status";
+      # logs: recent system log with explanations
       logs = "journalctl -xe";
     };
 
@@ -509,7 +514,9 @@ in
       HISTSIZE=10000
       SAVEHIST=10000
       HISTFILE="$HOME/.zsh_history"
+      # SHARE_HISTORY: all open terminals share one live history
       setopt SHARE_HISTORY
+      # Remove older duplicates of a command from the history
       setopt HIST_IGNORE_ALL_DUPS
 
       # History search with Up/Down arrows.
@@ -517,6 +524,7 @@ in
       bindkey '^[[B' history-search-forward
 
       # Better directory navigation.
+      # autocd: typing just a folder name changes into it
       setopt autocd
 
       # Load zsh-autosuggestions.
@@ -533,6 +541,7 @@ in
   # Enable Starship through NixOS.
   programs.starship.enable = true;
   programs.starship.settings = {
+    # Hide the Perl and Python version indicators in the prompt
     perl.disabled = true;
     python.disabled = true;
   };
@@ -541,7 +550,9 @@ in
   # NETWORKING AND AUDIO
   # ===================================================================
 
+  # Name of this computer on the network
   networking.hostName = "Unibook";
+  # NetworkManager handles Wi-Fi and wired connections (the nm-applet tray icon uses it)
   networking.networkmanager.enable = true;
 
   # -------------------------------------------------------------------
@@ -562,6 +573,7 @@ in
           sleep 3
 
           # If Wi-Fi is already connected, do nothing.
+          # (wlp4s0 is the name of the Wi-Fi network interface)
           if nmcli -t -f DEVICE,STATE device status \
             | grep -q '^wlp4s0:connected$'; then
             exit 0
@@ -581,6 +593,7 @@ in
   # Bluetooth
   hardware.bluetooth = {
     enable = true;
+    # Switch the Bluetooth adapter on at boot
     powerOnBoot = true;
   };
 
@@ -612,6 +625,7 @@ in
     ];
   };
 
+  # Which app opens which file type: folders in Thunar, archives in File Roller
   xdg.mime.defaultApplications = {
     "inode/directory" = "thunar.desktop";
     "application/zip" = "org.gnome.FileRoller.desktop";
@@ -644,12 +658,14 @@ in
   };
 
   # Default text editor for terminal programs and many GUI apps.
+  # NOTE: modules/editor.nix forces micro for EDITOR and VISUAL (mkForce), so these two kate lines have no effect
   environment.variables.EDITOR = "kate";
   environment.variables.VISUAL = "kate";
 
   # Enables the X server compatibility layer.
   # SDDM currently uses X11 for its login screen.
   services.xserver.enable = true;
+  # Pantheon is the elementary OS desktop; it also provides Elementary Terminal, used as the default terminal
   services.desktopManager.pantheon.enable = true;
 
   # -------------------------------------------------------------------
@@ -680,8 +696,10 @@ in
       pkgs.kdePackages.qtmultimedia
     ];
     settings = {
+      # No on-screen keyboard / input method on the login screen
       General.InputMethod = "";
       Theme = {
+        # Mouse pointer theme and size on the login screen
         CursorTheme = "Adwaita";
         CursorSize = "24";
       };
@@ -695,6 +713,7 @@ in
     enable = true;
     user = "uniarm";
   };
+  # Turn on the WaySwitch service (module from WaySwitch/packaging/nix/module.nix)
   services.wayswitch.enable = true;
 
   # ===================================================================
@@ -720,6 +739,7 @@ in
 
   services.sunshine = {
     enable = true;
+    # Do not start Sunshine automatically; start it by hand when you want to stream
     autoStart = false;
 
     # Gives Sunshine permission to create virtual input devices.
@@ -757,6 +777,7 @@ in
   # Without this, password prompts may not appear properly in some
   # graphical applications.
   # -------------------------------------------------------------------
+  # Disabled (commented out)
   #systemd.user.services.polkit-gnome-authentication-agent-1 = {
    # description = "polkit-gnome-authentication-agent-1";
 
@@ -782,6 +803,7 @@ in
   # Every time the system activates a new configuration, it copies the
   # main configuration files into a timestamped backup folder.
   # -------------------------------------------------------------------
+  # NOTE: it copies from /etc/nixos, but this repo lives in ~/nixos-config, so these copies are probably missing (errors are ignored)
   system.activationScripts.backupConfigs = ''
     BACKUP_DIR="/etc/nixos/backups/$(date +%Y%m%d-%H%M%S)"
     mkdir -p "$BACKUP_DIR"
@@ -794,20 +816,27 @@ in
   # INSTALLED APPLICATIONS
   #
   # IMPORTANT:
-  # This is the ONLY `environment.systemPackages` block.
+  # This is the main `environment.systemPackages` list (small files in modules/ add a few packages of their own).
   #
   # The `mbfancontrol` command is included here as a Nix package.
   # The `dms-nixos-rebuild` command is included here for the DMS
   # NixOS rebuild widget.
   # ===================================================================
+  # gpm: mouse support (select / paste) in the plain text console
   services.gpm.enable = true;
 
   environment.systemPackages = with pkgs; [
+    # Lua interpreter (Hyprland config language)
     lua5_4
+    # Tools like killall, fuser and pstree
     psmisc
+    # Unpack .zip files
     unzip
+    # Ghostty terminal
     ghostty
+    # Unpack many archive formats
     unar
+    # Terminal tools: ranger and mc (file managers), w3m / elinks / links2 (text browsers), btop (system monitor), micro (editor)
     pkgs.ranger pkgs.w3m pkgs.elinks pkgs.links2 pkgs.mc pkgs.btop pkgs.micro
     # ---------------- MB fan control helper ----------------
     # Makes `mbfancontrol` available as a command.
@@ -830,10 +859,15 @@ in
 
     # ---------------- Version control ----------------
     git
+    # Everyday tools and apps: notifications (libnotify), Python, jq (JSON), wofi (launcher), hyprshell (window switcher), file manager, Konsole
     libnotify python3 jq wofi hyprshell pcmanfm-qt kdePackages.konsole
+    # Plugins and terminal pieces built at the top of this file, plus qBittorrent, Mission Center (task manager), CPU-X and lm_sensors
     hyprwinwrapPkg unstable.hyprlandPlugins.hyprbars qmltermwidgetPkg qbittorrent mission-center cpu-x lm_sensors
+    # Audio: volume mixers, Ardour (recording), Carla (plugin host), qjackctl, Audacity. Also Lutris (games), vulkan-tools, antimicrox (gamepad mapper)
     pavucontrol pulsemixer ardour carla qjackctl audacity lutris vulkan-tools antimicrox
+    # Network diagnostics tools
     tcpdump traceroute mtr iperf3 nmap dig whois curl wget socat netcat
+    # More network and security tools: Wi-Fi (iw), SSL, SSH, PuTTY, Wireshark, termshark, spoofdpi
     ethtool iw openssl openssh putty w3m wireshark tshark termshark spoofdpi
     # (pkgs.callPackage ./max-messenger.nix { })
     sddm-astronaut-themed
@@ -948,6 +982,7 @@ in
     # video: allows display/backlight-related access.
     # audio: allows audio-device access.
     # input: allows input-device access.
+    # render: GPU access; wireshark: capture network packets
     extraGroups = [ "render" "wireshark"
       "wheel"
       "networkmanager"
@@ -967,32 +1002,44 @@ in
   system.stateVersion = "24.05";
 
   # ===================== Workflow additions (old setup) =====================
+  # More Hyprland settings: no UWSM, and the newer Hyprland and portal from the unstable package set
   programs.hyprland = {
     withUWSM = false;
     package = unstable.hyprland;
     portalPackage = unstable.xdg-desktop-portal-hyprland;
   };
 
+  # DMS desktop shell (bar, widgets, Spotlight, dock); package from the unstable set
   programs.dms-shell = {
     enable = true;
     package = unstable.dux-shell;
     systemd.enable = true;
+    # Extra DMS features: system monitoring widgets, colours taken from the wallpaper, audio visualiser
     enableSystemMonitoring = true;
     enableDynamicTheming = true;
     enableAudioWavelength = true;
   };
 
 
+  # Touchpad and mouse driver; below, clickfinger = a two-finger click is a right click (mkForce beats other modules)
   services.libinput.enable = true;
   services.libinput.touchpad.clickMethod = lib.mkForce "clickfinger";
+  # Blueman: Bluetooth manager (the blueman-applet tray icon)
   services.blueman.enable = true;
+  # Flatpak: install apps from Flathub
   services.flatpak.enable = true;
+  # rtkit lets PipeWire and audio apps ask for real-time priority (fewer audio glitches)
   security.rtkit.enable = true;
+  # Wireshark packet analyser; dumpcap lets members of the wireshark group capture packets without root
   programs.wireshark = { enable = true; dumpcap.enable = true; };
+  # Keyring: stores passwords and secrets for apps
   services.gnome.gnome-keyring.enable = true;
+  # Seahorse: graphical manager for the keyring
   programs.seahorse.enable = true;
+  # Extra fonts: Terminus and Terminess Nerd Font (icons in terminals)
   fonts.packages = with pkgs; [ terminus_font nerd-fonts.terminess-ttf ];
 
+  # nix-ld lets downloaded programs that expect normal Linux libraries run on NixOS; the list below is the libraries it provides
   programs.nix-ld = {
     enable = true;
     libraries = with pkgs; [
@@ -1001,6 +1048,7 @@ in
     ];
   };
 
+  # Real-time audio limits: the audio group and uniarm may use real-time priority 95 and lock unlimited memory (needed by Ardour, Carla, JACK)
   security.pam.loginLimits = [
     { domain = "@audio"; type = "-"; item = "rtprio";  value = "95"; }
     { domain = "@audio"; type = "-"; item = "memlock"; value = "unlimited"; }
@@ -1008,13 +1056,18 @@ in
     { domain = "uniarm"; type = "-"; item = "memlock"; value = "unlimited"; }
   ];
 
+  # Your Hyprland config (home/hyprland.lua) is installed as /etc/hypr/hyprland-user.lua
   environment.etc."hypr/hyprland-user.lua".source = ../../home/hyprland.lua;
+  # Create ~/.config/hypr and link hyprland.lua there to the file above (d = create folder, L+ = (re)create symlink)
   systemd.tmpfiles.rules = [
     "d /home/uniarm/.config/hypr 0755 uniarm users -"
     "L+ /home/uniarm/.config/hypr/hyprland.lua - - - - /etc/hypr/hyprland-user.lua"
   ];
 
   # Per-generation snapshot and restore of helper scripts and configs.
+  # On every activation: if this is the newest generation, copy ~/.local/bin, ~/.config/hypr, wofi, DankMaterialShell, happtray.py and /etc/nixos into /var/lib/config-snapshots/<generation>.
+  # If an OLDER generation is activated instead (rollback), copy that generation's snapshot BACK, replacing your current files.
+  # Snapshots of generations that no longer exist are deleted.
   system.activationScripts.generationSnapshot = ''
     RS=${pkgs.rsync}/bin/rsync
     SNAPROOT=/var/lib/config-snapshots
@@ -1058,6 +1111,7 @@ in
   services.power-profiles-daemon.enable = pkgs.lib.mkForce false;
   services.tlp.enable = true;
 
+  # Switches off the discrete AMD Radeon GPU at boot to save battery and heat (via vga_switcheroo)
   systemd.services.dgpu-off = {
     description = "Power off discrete Radeon via vga_switcheroo";
     wantedBy = [ "multi-user.target" ];
@@ -1066,6 +1120,7 @@ in
       RemainAfterExit = true;
       TimeoutStartSec = 90;
     };
+    # Wait up to 60 s for the radeon driver to load, then write OFF to the switcheroo switch (only if the Intel GPU is active)
     script = ''
       ok=0
       for i in $(seq 1 60); do
