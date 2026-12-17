@@ -1,0 +1,44 @@
+#!/bin/sh
+# popout-toggle NAME CLASS COMMAND [ARGS...]
+# Shows or hides a left-side pop-out window kept on the special workspace "NAME".
+# Starts COMMAND first if no window with window class CLASS exists yet.
+set -u
+[ $# -ge 3 ] || { echo "usage: popout-toggle NAME CLASS COMMAND [ARGS...]" >&2; exit 2; }
+NAME=$1
+CLASS=$2
+shift 2
+HYPRCTL=/run/current-system/sw/bin/hyprctl
+JQ=/run/current-system/sw/bin/jq
+
+# Address of the first window whose class matches (case-insensitive).
+addr() {
+  $HYPRCTL clients -j | $JQ -r --arg c "$CLASS" \
+    '[.[] | select((.class | ascii_downcase) == ($c | ascii_downcase))] | first | .address // empty'
+}
+
+ADDR=$(addr)
+if [ -z "$ADDR" ]; then
+  "$@" >/dev/null 2>&1 &
+  for _ in $(seq 1 30); do
+    ADDR=$(addr)
+    [ -n "$ADDR" ] && break
+    sleep 0.1
+  done
+fi
+
+if [ -n "$ADDR" ]; then
+  # popout-geom prints: x y width height
+  # shellcheck disable=SC2046
+  set -- $("$HOME/.local/bin/popout-geom" left)
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = 'address:$ADDR' }))"
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ x = $1, y = $2, window = 'address:$ADDR' }))"
+  $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ workspace = 'special:$NAME', follow = false, window = 'address:$ADDR' }))"
+fi
+
+$HYPRCTL eval "hl.dispatch(hl.dsp.workspace.toggle_special(\"$NAME\"))"
+
+# If the pop-out is now visible, focus it.
+sleep 0.1
+if $HYPRCTL monitors -j | $JQ -e --arg n "special:$NAME" 'any(.[]; .specialWorkspace.name == $n)' >/dev/null; then
+  $HYPRCTL eval "hl.dispatch(hl.dsp.focus({ window = \"class:^($CLASS)\$\" }))"
+fi
