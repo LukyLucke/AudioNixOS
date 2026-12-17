@@ -22,7 +22,7 @@ hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
 hl.config({
   general = {
     gaps_in = 5,
-    gaps_out = 10,
+    gaps_out = { top = 10, right = 10, bottom = 50, left = 10 },
     border_size = 2,
     col = {
       active_border = "rgba(33ccffee)",
