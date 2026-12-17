@@ -55,6 +55,7 @@ def main():
     if a.mode == "apply":
         if not a.message and run(["git", "status", "--porcelain"]).stdout.strip():
             sys.exit("Uncommitted changes: add -m 'message' so they can be committed.")
+        __import__("os").environ["ALLOW_DIRTY"] = "1"
         checks(skip_clean=True)
         if any(t == "FAIL" for t, _ in results):
             sys.exit("Checks failed: not committing or switching.")

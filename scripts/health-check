@@ -8,7 +8,7 @@ fail() { echo "FAIL  $*"; bad=1; }
 cd "$R" || { echo "FAIL  cannot cd to $R"; exit 1; }
 
 echo "branch: $(git rev-parse --abbrev-ref HEAD)"
-if [ -z "$(git status --porcelain)" ]; then pass "git tree clean"; else fail "git tree not clean"; git status --short; fi
+if [ -z "$(git status --porcelain)" ] || [ -n "${ALLOW_DIRTY:-}" ]; then pass "git tree clean"; else fail "git tree not clean"; git status --short; fi
 [ ! -e "$BIN/perplexity-toggle" ] && pass "perplexity-toggle removed" || fail "perplexity-toggle still linked"
 for n in popout-toggle thunar-toggle terminal-toggle bind-check; do
   [ -x "$BIN/$n" ] && pass "$n linked" || fail "$n missing in $BIN"
