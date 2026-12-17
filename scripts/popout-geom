@@ -25,9 +25,16 @@ w = round(m["width"] / m["scale"]); h = round(m["height"] / m["scale"])
 top = bot = 0
 top = max(top, m["reserved"][1]); bot = max(bot, m["reserved"][3])
 top += GAP if top else 0; bot += GAP if bot else 0
-mg = round(h * MARGIN_PCT / 100); top += mg; bot += mg
-ox, oy = m["x"], m["y"] + top
-uw, uh = w, h - top - bot
+try:
+    g = [int(x) for x in hc("getoption", "general:gaps_out")["css"].split()]
+    g = (g * 4)[:4] if len(g) == 1 else (g[0], g[1], g[0], g[1]) if len(g) == 2 else (g[0], g[1], g[2], g[1]) if len(g) == 3 else g
+    bw = int(hc("getoption", "general:border_size")["int"])
+    gt, gr, gb = g[0] + bw, g[1] + bw, g[2] + bw
+except Exception:
+    gt = gb = gr = round(h * MARGIN_PCT / 100)
+top += gt; bot += gb
+ox, oy = m["x"] + gr, m["y"] + top
+uw, uh = w - 2 * gr, h - top - bot
 pw = round(uw * WIDTH_PCT / 100)
 if mode == "top":      print(ox, oy, uw, round(uh * STRIP_PCT / 100))
 elif mode == "left":   print(ox, oy, pw, uh)
