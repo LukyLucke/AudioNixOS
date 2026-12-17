@@ -316,6 +316,20 @@ hl.window_rule({
 
 
 
+  hl.window_rule({
+    name = "taskmgr-dropdown",
+    match = { class = "^(io\\.missioncenter\\.MissionCenter)$" },
+    float = true,
+    workspace = "special:taskmgr silent",
+    size = "(monitor_w*0.35) (monitor_h*0.9583)",
+    move = "0 (monitor_h*0.0083)",
+  })
+
+  hl.workspace_rule({
+    workspace = "special:taskmgr",
+    animation = "slidefade -100%",
+  })
+
   -- qBittorrent: bottom slide-up dropdown
   hl.bind("CTRL + U", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qbittorrent-toggle"))
 
@@ -365,10 +379,15 @@ hl.window_rule({
   })
 
   -- DMS Spotlight: quick Left Ctrl tap sends Ctrl+F24 through keyd
-  hl.bind("F24", hl.dsp.exec_cmd("dms ipc call spotlight toggle"))
+  hl.bind("F24", hl.dsp.exec_cmd([[sh -c 'f=$XDG_RUNTIME_DIR/cmd-tap; n=$(date +%s%N); p=$(cat $f 2>/dev/null || echo 0); if [ $((n-p)) -lt 400000000 ]; then echo 0 > $f; dms ipc call spotlight toggle; else echo $n > $f; fi']]))
+  -- Right Cmd tap (keyd sends F23) toggles the dock
+  hl.bind("F23", hl.dsp.exec_cmd("dms ipc call dock toggle"))
 
   -- Mission Center
-  hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd("missioncenter"))
+  -- Task manager dropdown: left side, same geometry as Thunar
+  hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd([[sh -c 'hyprctl clients | grep -qi "class: io.missioncenter" || { missioncenter & sleep 1.2; }; hyprctl dispatch togglespecialworkspace taskmgr']]))
+  -- Dropdown terminal (DMS plugin, tabs)
+  hl.bind("ALT + grave", hl.dsp.exec_cmd("dms ipc call plugins toggle dropdownTerminal"))
 
   -- Telegram: slide in from the right, always on top
   hl.bind("CTRL + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
@@ -547,7 +566,10 @@ hl.bind("CTRL + Return", hl.dsp.exec_cmd("io.elementary.terminal -n"))
 
 -- Keep pop-outs (3 Firefox profiles)
 hl.bind("CTRL + K", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout next"))
-hl.bind("Escape", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout esc"))
+hl.bind("Escape", function()
+  hl.exec_cmd("/home/uniarm/.local/bin/keep-popout esc")
+  hl.exec_cmd("dms ipc call dock hide")
+end)
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Touchpad tuning: this pad sends short flicks, so the thresholds are lower than the defaults.
 hl.config({
@@ -595,6 +617,3 @@ if hl.plugin.hyprbars ~= nil then
     action = "hyprctl dispatch movetoworkspacesilent special:minimized",
   })
 end
-
--- Toggle dock visibility
-hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd("dms ipc call dock toggle"))

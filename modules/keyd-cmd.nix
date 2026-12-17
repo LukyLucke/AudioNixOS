@@ -8,7 +8,7 @@
           leftcontrol = "leftmeta";
           leftmeta = "overload(control, f24)";
           rightcontrol = "rightmeta";
-          rightmeta = "overload(rcmd, f24)";
+          rightmeta = "overload(rcmd, f23)";
         };
         control = { c = "C-insert"; };
         meta = { c = "C-c"; };
