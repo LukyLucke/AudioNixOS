@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Pastes the clipboard into the drop-down terminal (shows it first if hidden).
+# Does NOT press Enter, so nothing runs until you do.
+active=$(hyprctl activewindow -j | jq -r '.class // ""')
+if [ "$active" != "io.elementary.terminal" ]; then
+  terminal-toggle
+  sleep 0.4
+fi
+hyprctl dispatch sendshortcut "CTRL SHIFT, V, activewindow"
