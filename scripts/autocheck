@@ -8,10 +8,11 @@ git status --short
 
 echo "==> lua syntax (home/*.lua)"
 if command -v luac >/dev/null; then
-  for f in home/*.lua; do luac -p "$f" && echo "ok $f"; done
+  luac=(luac)
 else
-  echo "luac not found, skipping"
+  luac=(nix shell nixpkgs#lua5_4 -c luac)
 fi
+for f in home/*.lua; do "${luac[@]}" -p "$f" && echo "ok $f"; done
 
 echo "==> flake check"
 nix flake check --no-build

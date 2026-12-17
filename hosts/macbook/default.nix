@@ -793,6 +793,7 @@ in
   services.gpm.enable = true;
 
   environment.systemPackages = with pkgs; [
+    lua5_4
     psmisc
     unzip
     ghostty
