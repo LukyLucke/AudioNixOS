@@ -1,0 +1,37 @@
+#!/bin/sh
+# layout-check: verifies no visible window overlaps the bar and popouts have the expected height.
+# Read-only. Prints OK or a list of problems (exit code 1).
+POP="$(dirname "$0")/popout-geom"; [ -x "$POP" ] || POP="$HOME/.local/bin/popout-geom"
+exec python3 - "$POP" <<'PYEOF'
+import json, subprocess, sys
+POPOUTS = {"thunar", "perplexity-pop", "org.telegram.desktop", "max"}
+def hc(*a): return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
+m = [x for x in hc("monitors") if x["focused"]][0]
+s = m["scale"]; H = round(m["height"] / s)
+ox, oy = m["x"], m["y"]
+bar_top = bar_bot = 0
+for lvl in hc("layers").get(m["name"], {}).get("levels", {}).values():
+    for l in lvl:
+        if l["namespace"].startswith("dms:bar"):
+            if l["y"] < H / 2: bar_top = max(bar_top, l["y"] + l["h"])
+            else:              bar_bot = max(bar_bot, H - l["y"])
+res = m["reserved"]; bad = []
+if res[1] < bar_top: bad.append(f"bar occupies {bar_top}px at top but only {res[1]}px is reserved")
+if res[3] < bar_bot: bad.append(f"bar occupies {bar_bot}px at bottom but only {res[3]}px is reserved")
+exp_h = int(subprocess.check_output(["sh", sys.argv[1], "left"]).split()[3])
+spec = m.get("specialWorkspace", {}).get("id", 0)
+for c in hc("clients"):
+    if not c["mapped"] or c["hidden"] or c.get("monitor") != m["id"] or c["fullscreen"]: continue
+    wid = c.get("workspace", {}).get("id")
+    if wid is None: continue
+    if wid < 0 and wid != spec: continue
+    top = c["at"][1] - oy; bot = top + c["size"][1]; name = c["class"]
+    if bot > H - bar_bot + 1: bad.append(f"{name}: overlaps bottom bar by {bot - (H - bar_bot)}px")
+    if top < bar_top - 1:     bad.append(f"{name}: overlaps top bar by {bar_top - top}px")
+    if name in POPOUTS and c["floating"] and abs(c["size"][1] - exp_h) > 3:
+        bad.append(f"{name}: popout height {c['size'][1]} but expected {exp_h} (toggle it off and on)")
+err = subprocess.run(["hyprctl", "configerrors"], capture_output=True, text=True).stdout.strip()
+if err: bad.append("config errors: " + err.replace("\n", " | "))
+print("OK" if not bad else "\n".join("PROBLEM: " + b for b in bad))
+sys.exit(1 if bad else 0)
+PYEOF
