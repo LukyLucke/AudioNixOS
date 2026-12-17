@@ -437,8 +437,8 @@ hl.window_rule({
   hl.bind("ALT + grave", hl.dsp.exec_cmd("dms ipc call plugins toggle dropdownTerminal"))
 
   -- Telegram: slide in from the right, always on top
-  hl.bind("CTRL + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
-  hl.bind("ALT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
+  -- hl.bind("CTRL + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
+  -- hl.bind("ALT + T", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/telegram-toggle"))
 
   hl.window_rule({
   name = "telegram-dropdown",
