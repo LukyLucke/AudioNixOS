@@ -1,13 +1,13 @@
 #!/bin/sh
 # usage: popout-geom left|right|top|center [W% H%]  ->  "x y w h" in logical px of the focused monitor
-# The usable area is the screen minus any dms:bar bar, read live from Hyprland,
+# The usable area is the screen minus the area the bar reserves (read live from Hyprland),
 # so windows can never cover the bar. Size/position settings are the numbers below.
 exec python3 - "$@" <<'PYEOF'
 import json, subprocess, sys
 WIDTH_PCT = 35   # width of left/right popouts, % of screen
 STRIP_PCT = 45   # height of the top strip, % of usable height
 GAP = 0          # extra pixels kept clear of the bar
-MARGIN = 10      # same as gaps_out in hyprland.lua
+MARGIN_PCT = 0.83  # % of screen height, matches gaps_out (10px at 1200)
 
 def hc(*a):
     return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
@@ -16,14 +16,9 @@ mode = sys.argv[1]
 m = [x for x in hc("monitors") if x["focused"]][0]
 w = round(m["width"] / m["scale"]); h = round(m["height"] / m["scale"])
 top = bot = 0
-for lvl in hc("layers").get(m["name"], {}).get("levels", {}).values():
-    for l in lvl:
-        if l["namespace"].startswith("dms:bar"):
-            if l["y"] < h / 2: top = max(top, l["y"] + l["h"])
-            else:              bot = max(bot, h - l["y"])
 top = max(top, m["reserved"][1]); bot = max(bot, m["reserved"][3])
 top += GAP if top else 0; bot += GAP if bot else 0
-top += MARGIN; bot += MARGIN
+mg = round(h * MARGIN_PCT / 100); top += mg; bot += mg
 ox, oy = m["x"], m["y"] + top
 uw, uh = w, h - top - bot
 pw = round(uw * WIDTH_PCT / 100)

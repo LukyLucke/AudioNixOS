@@ -6,8 +6,6 @@ hl.monitor({
   mode = "preferred",
   position = "auto",
   scale = 1.5,
-  -- The bar is 70px tall but only reserves 30px; add the missing 40px so tiled windows stop above it.
-  reserved_area = { top = 0, bottom = 40, left = 0, right = 0 },
 })
 
 hl.monitor({
@@ -306,8 +304,8 @@ hl.window_rule({
     match = { class = "^(thunar|Thunar)$" },
                  float = true,
                  workspace = "special:thunar silent",
-                 size = "(monitor_w*0.35) (monitor_h-90)",
-                 move = "0 10",
+                 size = "(monitor_w*0.35) (monitor_h*0.9583)",
+                 move = "0 (monitor_h*0.0083)",
   })
 
   hl.workspace_rule({
@@ -323,8 +321,8 @@ hl.window_rule({
     match = { class = "^(perplexity-pop)$" },
                  float = true,
                  workspace = "special:perplexity silent",
-                 size = "(monitor_w*0.35) (monitor_h-90)",
-                 move = "0 10",
+                 size = "(monitor_w*0.35) (monitor_h*0.9583)",
+                 move = "0 (monitor_h*0.0083)",
   })
 
   hl.workspace_rule({
@@ -358,8 +356,8 @@ hl.window_rule({
     float = true,
     pin = false,
     workspace = "special:max silent",
-    size = "(monitor_w*0.35) (monitor_h-90)",
-    move = { "(monitor_w-window_w)", "10" },
+    size = "(monitor_w*0.35) (monitor_h*0.9583)",
+    move = { "(monitor_w-window_w)", "(monitor_h*0.0083)" },
   })
 
   -- Audio applications open on workspace 5
@@ -396,8 +394,8 @@ hl.window_rule({
   float = true,
   pin = false,
   workspace = "special:telegram silent",
-  size = "(monitor_w*0.35) (monitor_h-90)",
-  move = { "(monitor_w-window_w)", "10" },
+  size = "(monitor_w*0.35) (monitor_h*0.9583)",
+  move = { "(monitor_w-window_w)", "(monitor_h*0.0083)" },
 })
 
   hl.workspace_rule({

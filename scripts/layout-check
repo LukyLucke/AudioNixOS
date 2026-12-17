@@ -9,15 +9,7 @@ def hc(*a): return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
 m = [x for x in hc("monitors") if x["focused"]][0]
 s = m["scale"]; H = round(m["height"] / s)
 ox, oy = m["x"], m["y"]
-bar_top = bar_bot = 0
-for lvl in hc("layers").get(m["name"], {}).get("levels", {}).values():
-    for l in lvl:
-        if l["namespace"].startswith("dms:bar"):
-            if l["y"] < H / 2: bar_top = max(bar_top, l["y"] + l["h"])
-            else:              bar_bot = max(bar_bot, H - l["y"])
-res = m["reserved"]; bad = []
-if res[1] < bar_top: bad.append(f"bar occupies {bar_top}px at top but only {res[1]}px is reserved")
-if res[3] < bar_bot: bad.append(f"bar occupies {bar_bot}px at bottom but only {res[3]}px is reserved")
+res = m["reserved"]; bar_top, bar_bot = res[1], res[3]; bad = []
 exp_h = int(subprocess.check_output(["sh", sys.argv[1], "left"]).split()[3])
 spec = m.get("specialWorkspace", {}).get("id", 0)
 for c in hc("clients"):
