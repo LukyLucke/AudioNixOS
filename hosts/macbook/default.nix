@@ -13,14 +13,18 @@
 
 
 let
+  # unstable = a second, newer copy of nixpkgs; used below for Hyprland
   unstable = import inputs.nixpkgs-unstable { system = "x86_64-linux"; config = config.nixpkgs.config; };
+  # Login-screen theme (SDDM Astronaut) with a bigger Noto Sans font
   sddm-astronaut-themed = pkgs.sddm-astronaut.override {
     themeConfig = {
       Font = "Noto Sans";
       FontSize = "16";
     };
   };
+  # Terminal widget library for Cool Retro Term, built from the local recipe packages/qmltermwidget.nix
   qmltermwidgetPkg = pkgs.qt6Packages.callPackage ../../packages/qmltermwidget.nix { };
+  # Hyprland plugin that shows a window (Cool Retro Term) as the desktop background; built against the unstable Hyprland
   hyprwinwrapPkg = pkgs.callPackage ../../packages/hyprwinwrap.nix {
     hyprland = unstable.hyprland;
     hyprlandPlugins = unstable.hyprlandPlugins;
@@ -45,6 +49,7 @@ in
   #};
 #in
 {
+  # Seconds the boot menu waits before starting the default entry
   boot.loader.timeout = 3;
   # -------------------------------------------------------------------
   # Imported configuration files
@@ -60,6 +65,7 @@ in
     ./hardware-configuration.nix
     ../../packages/happ.nix
     ../../WaySwitch/packaging/nix/module.nix
+    # keyd key remapping (Command/Control keys)
     ../../modules/keyd-cmd.nix
     ../../modules/editor.nix
     ../../modules/thermal.nix
@@ -74,6 +80,7 @@ in
   # VS Code, some drivers, and certain proprietary software.
   # -------------------------------------------------------------------
   nixpkgs.config.allowUnfree = true;
+  # Turns on the new nix command and flakes (this repo is a flake)
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   # ===================================================================
   # BOOT AND HARDWARE
@@ -112,6 +119,7 @@ in
     "apple_gmux.force_igd=1"
     "quiet"
     "splash"
+    # The two rd.* options below hide most early-boot (initrd) log messages
     "rd.udev.log_level=3"
     "rd.systemd.show_status=auto"
     "intel_iommu=off"
@@ -195,6 +203,7 @@ in
   #   `mkDefault` lets the AMD specialisation override it.
   # -------------------------------------------------------------------
   environment.sessionVariables = {
+    # Folders where Qt Quick (QML) apps look for extra components: the system-wide QML directory
     QML_IMPORT_PATH = "/run/current-system/sw/lib/qt-6/qml";
     QML2_IMPORT_PATH = "/run/current-system/sw/lib/qt-6/qml";
     LIBVA_DRIVER_NAME = "i965";
@@ -211,6 +220,7 @@ in
   # TIME, LOCALE, AND POWER
   # ===================================================================
 
+  # System clock timezone
   time.timeZone = "Europe/Moscow";
 
   # -------------------------------------------------------------------
@@ -248,6 +258,7 @@ in
   services.logind.settings.Login = {
     HandleLidSwitch = "suspend";
     HandleLidSwitchExternalPower = "suspend";
+    # Docked (external monitor connected): closing the lid does NOT suspend (the text above is outdated)
     HandleLidSwitchDocked = "ignore";
   };
 
