@@ -557,10 +557,6 @@ hl.window_rule({
 -- Cmd+D (arrives as CTRL+D via keyd): show desktop / restore windows
 hl.bind("CTRL + D", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/show-desktop"))
 
--- TildaZ at login
-hl.on("hyprland.start", function()
-  -- tildaz replaced by io.elementary.terminal (see scripts/terminal-toggle)
-end)
 
 -- Shift+Enter: new regular Elementary Terminal window
 
@@ -605,7 +601,7 @@ hl.bind("ALT + Down",      hl.dsp.send_shortcut({ mods = "", key = "Next" }))
 hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --selection"))
 hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --paste --selection"))
 
--- Terminal transparency (replaces TildaZ's 75%)
+-- Terminal transparency (75% opacity)
 hl.window_rule({
   name = "terminal-opacity",
   match = { class = "^io\\.elementary\\.terminal$" },
