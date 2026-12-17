@@ -15,6 +15,6 @@ for n in popout-toggle thunar-toggle terminal-toggle bind-check; do
 done
 case ":$PATH:" in *":$BIN:"*) pass "$BIN is in PATH" ;; *) fail "$BIN is not in PATH" ;; esac
 if [ -x "$BIN/bind-check" ]; then "$BIN/bind-check" >/dev/null && pass "bind-check" || { fail "bind-check"; "$BIN/bind-check"; }; fi
-if grep -rniI perplexity . --exclude-dir=.git >/dev/null; then fail "perplexity still mentioned"; else pass "no perplexity mentions"; fi
+if grep -rniI perplexity . --exclude-dir=.git --exclude=health-check >/dev/null; then fail "perplexity still mentioned"; else pass "no perplexity mentions"; fi
 if hyprctl monitors -j >/dev/null 2>&1; then pass "Hyprland responds"; else fail "Hyprland not responding"; fi
 exit "$bad"

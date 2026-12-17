@@ -63,6 +63,7 @@ in
     ../../modules/keyd-cmd.nix
     ../../modules/editor.nix
     ../../modules/thermal.nix
+    ./local-bin.nix
     ../../modules/nix-maintenance.nix
   ];
 
