@@ -46,7 +46,8 @@ for f in $(ls home); do
 done
 echo "  commented-out hl.* / bind lines:"
 git grep -nE '^\s*--\s*hl\.' -- 'home/*.lua' | sed 's/^/    /'
+
+echo "  tracked non-text files:"
 git ls-files | while read -r f; do [ -s "$f" ] && ! grep -qI . "$f" && echo "    $f"; done
-git ls-files | while read -r f; do file -b --mime "$f" | grep -q 'charset=binary' && echo "    $f"; done
 
 exit $FAILED
