@@ -14,9 +14,19 @@ except OSError:
 def run(*a):
     return subprocess.run(a, capture_output=True, text=True).stdout
 last = [None]
+base = [None]
+def gaps_base():
+    try:
+        v = json.loads(run(HC, "getoption", "general:gaps_out", "-j")).get("css", "")
+        n = [int(x) for x in str(v).split()]
+    except Exception:
+        return None
+    if len(n) == 1:
+        n = n * 4
+    return n if len(n) == 4 else None
 def sync():
     mons = json.loads(run(HC, "monitors", "-j"))
-    m = next((x for x in mons if x["name"] == "eDP-1"), None)
+    m = next((x for x in mons if x["specialWorkspace"]["name"] == "special:thunar"), None) or next((x for x in mons if x["focused"]), None)
     if not m:
         return
     r = 0
@@ -24,8 +34,15 @@ def sync():
         r = int(run(GEOM, "left").split()[2])
     if r == last[0]:
         return
+    if last[0] in (None, 0):
+        base[0] = gaps_base()
+        if last[0] is None:
+            run(HC, "eval", "hl.monitor({ output = '%s', mode = 'preferred', position = 'auto', scale = %s, reserved_area = { top = 0, bottom = 0, left = 0, right = 0 } })" % (m["name"], m["scale"]))
+    if base[0] is None:
+        return
+    t, rt, bt, lt = base[0]
+    run(HC, "eval", "hl.config({ general = { gaps_out = { top = %d, right = %d, bottom = %d, left = %d } } })" % (t, rt, bt, lt + r))
     last[0] = r
-    run(HC, "eval", "hl.monitor({ output = '%s', mode = 'preferred', position = 'auto', scale = %s, reserved_area = { top = 0, bottom = 0, left = %d, right = 0 } })" % (m["name"], m["scale"], r))
 sync()
 path = "%s/hypr/%s/.socket2.sock" % (os.environ["XDG_RUNTIME_DIR"], os.environ["HYPRLAND_INSTANCE_SIGNATURE"])
 s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

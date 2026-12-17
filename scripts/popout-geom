@@ -4,10 +4,17 @@
 # so windows can never cover the bar. Size/position settings are the numbers below.
 exec python3 - "$@" <<'PYEOF'
 import json, subprocess, sys
-WIDTH_PCT = 35   # width of left/right popouts, % of screen
-STRIP_PCT = 45   # height of the top strip, % of usable height
-GAP = 0          # extra pixels kept clear of the bar
-MARGIN_PCT = 0.83  # % of screen height, matches gaps_out (10px at 1200)
+import os
+CFG = {"WIDTH_PCT": 35, "STRIP_PCT": 45, "GAP": 0, "MARGIN_PCT": 0.83}   # defaults; popout.conf overrides
+try:
+    for line in open(os.path.expanduser("~/.local/bin/popout.conf")):
+        line = line.split("#")[0].strip()
+        if "=" in line:
+            k, v = (x.strip() for x in line.split("=", 1))
+            if k in CFG: CFG[k] = float(v)
+except OSError:
+    pass
+WIDTH_PCT, STRIP_PCT, MARGIN_PCT, GAP = CFG["WIDTH_PCT"], CFG["STRIP_PCT"], CFG["MARGIN_PCT"], int(CFG["GAP"])
 
 def hc(*a):
     return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
