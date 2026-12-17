@@ -61,6 +61,7 @@ hl.config({
     special_fallthrough = false,
     touchpad = {
       natural_scroll = true,
+      tap_to_click = false,
     },
     sensitivity = 0,
   },
