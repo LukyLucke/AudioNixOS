@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+host="${1:-Unibook}"
+
+echo "==> git status"
+git status --short
+
+echo "==> lua syntax (home/*.lua)"
+if command -v luac >/dev/null; then
+  for f in home/*.lua; do luac -p "$f" && echo "ok $f"; done
+else
+  echo "luac not found, skipping"
+fi
+
+echo "==> flake check"
+nix flake check --no-build
+
+echo "==> build (no switch)"
+nixos-rebuild build --flake ".#$host"
+rm -f result
+
+echo "==> all checks passed"
