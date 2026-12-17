@@ -5,39 +5,51 @@ hl.monitor({
   output = "eDP-1",
   mode = "preferred",
   position = "auto",
+  -- scale 1.5 = everything is drawn 1.5x bigger (sharp HiDPI laptop screen)
   scale = 1.5,
 })
 
 hl.monitor({
   output = "DP-1",
+  -- Resolution @ refresh rate in Hz
   mode = "3440x1440@180",
+  -- Where the screen sits in the layout (x y in pixels); "auto" puts it next to the others
   position = "0x0",
   scale = 1,
 })
 
+-- Environment variables given to every app started by Hyprland: cursor theme and size, Qt theme tool
 hl.env("XCURSOR_THEME", "Adwaita")
 hl.env("XCURSOR_SIZE", "32")
 hl.env("QT_QPA_PLATFORMTHEME", "qt5ct")
 
+-- Main settings block: look, cursor, mouse and keyboard behaviour
 hl.config({
   general = {
+    -- gaps_in = space between windows; gaps_out = space to the screen edges (top, right, bottom, left)
+    -- The bigger bottom gap leaves room for the dock/panel
     gaps_in = 5,
     gaps_out = { top = 10, right = 10, bottom = 50, left = 10 },
     border_size = 2,
     col = {
+      -- Border colours as RGBA hex (last two digits = transparency): bright for the focused window, grey for the rest
       active_border = "rgba(33ccffee)",
       inactive_border = "rgba(595959aa)",
     },
+    -- dwindle: each new window splits the free space in half
     layout = "dwindle",
+    -- Drag a window border with the mouse to resize it
     resize_on_border = true,
   },
 
   decoration = {
     dim_special = 0,
+    -- Window corner roundness in pixels
     rounding = 10,
     active_opacity = 1.0,
     inactive_opacity = 1.0,
     dim_inactive = false,
+    -- Frosted-glass blur behind transparent windows
     blur = {
       enabled = true,
       size = 3,
@@ -47,22 +59,30 @@ hl.config({
   },
 
   cursor = {
+    -- Draw the cursor in software; avoids an invisible or flickering cursor on some GPUs
     no_hardware_cursors = true,
   },
 
   misc = {
+    -- false = a window asking for attention does not steal focus
     focus_on_activate = false,
+    -- Variable refresh rate (VRR): the screen follows the game/app frame rate
     vrr = 1,
   },
 
   input = {
+    -- Two keyboard layouts: English and Russian (Ctrl+Space switches, see binds below)
     kb_layout = "us,ru",
+    -- Keyboard focus follows the mouse pointer
     follow_mouse = 1,
     special_fallthrough = false,
     touchpad = {
+      -- Two-finger scroll moves the content like on a phone
       natural_scroll = true,
+      -- Tapping the touchpad does not click; you have to press it
       tap_to_click = false,
     },
+    -- Pointer speed from -1.0 (slowest) to 1.0 (fastest); 0 = default
     sensitivity = 0,
   },
 })
@@ -89,6 +109,7 @@ hl.curve("liner", {
 })
 
 -- Animations
+-- speed = duration in 0.1 s units (higher = slower); bezier = curve defined above; style = how it moves
 hl.animation({ leaf = "windows", enabled = true, speed = 6, bezier = "wind", style = "slide" })
 hl.animation({ leaf = "windowsIn", enabled = true, speed = 6, bezier = "winIn", style = "slide" })
 hl.animation({ leaf = "windowsOut", enabled = true, speed = 6, bezier = "winOut", style = "slide" })
@@ -108,8 +129,11 @@ hl.window_rule({
   },
   float = true,
   pin = true,
+  -- Keep the video proportions when the popup is resized
   keep_aspect_ratio = true,
+  -- A quarter of the monitor width and height (monitor_w / monitor_h are computed per monitor)
   size = "(monitor_w/4) (monitor_h/4)",
+  -- Bottom-right corner with a 12 px margin
   move = { "(monitor_w-window_w-12)", "(monitor_h-window_h-12)" },
 })
 
@@ -118,6 +142,7 @@ local pip_class = "^(firefox|floorp|Floorp)$"
 local pip_title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$"
 local pip_gap = 12
 
+-- True if the window is a Firefox/Floorp Picture-in-Picture popup
 local function is_picture_in_picture(win)
   if not win or not win.class or not win.title then
     return false
@@ -130,6 +155,7 @@ local function is_picture_in_picture(win)
     and title == "picture-in-picture"
 end
 
+-- Puts all Picture-in-Picture popups one above another in the bottom-right corner
 function stack_picture_in_pictures()
   local active = hl.get_active_monitor()
   if not active then
@@ -205,6 +231,7 @@ local function watch_picture_in_pictures()
   end
 end
 
+-- Every 500 ms, check whether the number of popups changed and re-stack them
 hl.timer(function()
   watch_picture_in_pictures()
 end, {
@@ -213,15 +240,19 @@ end, {
 })
 
 -- Launcher, lock, logout
+-- Ctrl+Space switches the keyboard layout (English/Russian)
 hl.bind("CTRL + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout current next"))
 -- hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+-- Super+Esc opens the logout menu
 hl.bind("SUPER + Escape", hl.dsp.exec_cmd("wlogout"))
 
 -- Screenshots
+-- Super+PrintScreen: select an area and copy the picture to the clipboard; Shift+PrintScreen copies the whole screen
 hl.bind("SUPER + Print", hl.dsp.exec_cmd([[sh -c 'grim -g "$(slurp)" - | wl-copy']]))
 hl.bind("SHIFT + Print", hl.dsp.exec_cmd("grim - | wl-copy"))
 
 -- Audio and brightness
+-- Media keys. repeat = holding the key keeps repeating. wpctl controls PipeWire volume, brightnessctl the screen brightness
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"), { ["repeat"] = true })
 hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"), { ["repeat"] = true })
 hl.bind("XF86AudioMute", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
@@ -230,6 +261,7 @@ hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -q s +5%"), { ["re
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -q s 5%-"), { ["repeat"] = true })
 
 -- Move floating windows with ALT + Left Mouse Button
+-- mouse:272 is the left mouse button: hold Alt and drag to move a window
 hl.bind("ALT + mouse:272", hl.dsp.window.drag(), { mouse = true })
 
 -- Window management
@@ -242,18 +274,22 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("hyprshell run")
 end)
 
+-- Close the window with Super+X or Ctrl+Q. Super+Shift+Q quits Hyprland (logs you out)
 hl.bind("SUPER + X", hl.dsp.window.close())
 hl.bind("CTRL + Q", hl.dsp.window.close())
 hl.bind("SUPER + SHIFT + Q", hl.dsp.exec_cmd("hyprctl dispatch exit"))
 
+-- Super+F = fullscreen, Super+Shift+V = toggle floating
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 hl.bind("SUPER + SHIFT + V", hl.dsp.window.float({ action = "toggle" }))
 
+-- Super+arrows move the window inside the tiling layout
 hl.bind("SUPER + LEFT", hl.dsp.window.move({ direction = "left" }))
 hl.bind("SUPER + RIGHT", hl.dsp.window.move({ direction = "right" }))
 hl.bind("SUPER + UP", hl.dsp.window.move({ direction = "up" }))
 hl.bind("SUPER + DOWN", hl.dsp.window.move({ direction = "down" }))
 
+-- Alt+arrows move keyboard focus; Alt+Tab cycles through windows and raises the chosen one
 hl.bind("ALT + LEFT", hl.dsp.focus({ direction = "left" }))
 hl.bind("ALT + RIGHT", hl.dsp.focus({ direction = "right" }))
 hl.bind("ALT + UP", hl.dsp.focus({ direction = "up" }))
@@ -267,17 +303,20 @@ hl.bind("ALT + SHIFT + Tab", function()
   hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
 end)
 
+-- Super+Ctrl+arrows resize the window in 40 px steps
 hl.bind("SUPER + CTRL + LEFT", hl.dsp.window.resize({ x = -40, y = 0 }), { ["repeat"] = true })
 hl.bind("SUPER + CTRL + RIGHT", hl.dsp.window.resize({ x = 40, y = 0 }), { ["repeat"] = true })
 hl.bind("SUPER + CTRL + UP", hl.dsp.window.resize({ x = 0, y = -40 }), { ["repeat"] = true })
 hl.bind("SUPER + CTRL + DOWN", hl.dsp.window.resize({ x = 0, y = 40 }), { ["repeat"] = true })
 
 -- Workspaces: Super+1 through Super+0 (workspace 10)
+-- Ctrl+1..9 switch to that workspace; Ctrl+Shift+1..9 send the window there
 for i = 1, 9 do
   hl.bind("CTRL + " .. i, hl.dsp.focus({ workspace = tostring(i) }))
   hl.bind("CTRL + SHIFT + " .. i, hl.dsp.window.move({ workspace = tostring(i) }))
 end
 
+-- Ctrl+0 opens workspace 10 through the workspace10-kate script
 hl.bind("CTRL + 0", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/workspace10-kate"))
 hl.bind("CTRL + SHIFT + 0", hl.dsp.window.move({ workspace = "10" }))
 
@@ -430,6 +469,7 @@ hl.window_rule({
   hl.on("hyprland.start", function()
   hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
   hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+  -- Background helpers: idle manager (screen off / lock), network and bluetooth tray icons
   hl.exec_cmd("hypridle")
   hl.exec_cmd("nm-applet")
   hl.exec_cmd("blueman-applet")
@@ -445,6 +485,7 @@ hl.window_rule({
 -- DMS Include Configs
 
 
+-- Loads the extra file home/dms/cursor.lua
 require("dms.cursor")
 
 -- Show desktop toggle: SUPER+D focuses the background terminal, again restores previous window
@@ -532,6 +573,7 @@ hl.on("hyprland.start", function()
 end)
 
 -- Unibook additions
+-- Do not scale old X11 apps (avoids blurry text on the 1.5x laptop screen)
 hl.config({ xwayland = { force_zero_scaling = true } })
 hl.bind("XF86KbdBrightnessUp", hl.dsp.exec_cmd("kbdlight up"), { ["repeat"] = true })
 hl.bind("XF86KbdBrightnessDown", hl.dsp.exec_cmd("kbdlight down"), { ["repeat"] = true })
@@ -581,6 +623,7 @@ hl.bind("CTRL + K", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout next"))
 hl.bind("Escape", function()
   hl.exec_cmd("/home/uniarm/.local/bin/keep-popout esc")
 end)
+-- Three-finger horizontal swipe changes workspace
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Touchpad tuning: this pad sends short flicks, so the thresholds are lower than the defaults.
 hl.config({
