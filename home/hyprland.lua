@@ -595,3 +595,6 @@ if hl.plugin.hyprbars ~= nil then
     action = "hyprctl dispatch movetoworkspacesilent special:minimized",
   })
 end
+
+-- Toggle dock visibility
+hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd("dms ipc call dock toggle"))
