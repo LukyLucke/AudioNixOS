@@ -13,6 +13,7 @@ for i in {1..60}; do
 done
 
 hyprctl plugin load /run/current-system/sw/lib/libhyprwinwrap.so
+hyprctl plugin load /run/current-system/sw/lib/libhyprbars.so
 hyprctl reload
 sleep 1
 

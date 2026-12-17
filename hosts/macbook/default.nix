@@ -820,7 +820,7 @@ in
     # ---------------- Version control ----------------
     git
     libnotify python3 jq wofi hyprshell pcmanfm-qt kdePackages.konsole
-    hyprwinwrapPkg qmltermwidgetPkg qbittorrent mission-center cpu-x lm_sensors
+    hyprwinwrapPkg unstable.hyprlandPlugins.hyprbars qmltermwidgetPkg qbittorrent mission-center cpu-x lm_sensors
     pavucontrol pulsemixer ardour carla qjackctl audacity lutris vulkan-tools antimicrox
     tcpdump traceroute mtr iperf3 nmap dig whois curl wget socat netcat
     ethtool iw openssl openssh putty w3m wireshark tshark termshark spoofdpi

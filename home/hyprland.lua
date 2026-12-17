@@ -557,8 +557,9 @@ hl.config({
     workspace_swipe_min_speed_to_force = 15,
   },
 })
--- Best effort: this pad rarely reports a 3-finger pinch.
-hl.gesture({ fingers = 3, direction = "pinchout", action = "fullscreen" })
+-- bcm5974 reports pinch with 2 fingers only; ALT keeps plain pinch-zoom in apps.
+hl.gesture({ fingers = 2, direction = "pinchout", mods = "ALT", action = "fullscreen" })
+hl.gesture({ fingers = 2, direction = "pinchin", mods = "ALT", action = "float" })
 
 -- Alt + Backspace -> Delete, Alt + Up/Down -> PageUp/PageDown
 
@@ -577,3 +578,20 @@ hl.window_rule({
   match = { class = "^io\\.elementary\\.terminal$" },
   opacity = "0.75 0.75",
 })
+
+-- hyprbars: titlebar buttons (right to left: close, maximize, minimize)
+if hl.plugin.hyprbars ~= nil then
+  hl.config({ plugin = { hyprbars = { bar_height = 24, bar_buttons_alignment = "right" } } })
+  hl.plugin.hyprbars.add_button({
+    bg_color = "rgb(ff5f57)", fg_color = "rgb(ffffff)", size = 12, icon = "x",
+    action = "hyprctl dispatch 'hl.dsp.window.close()'",
+  })
+  hl.plugin.hyprbars.add_button({
+    bg_color = "rgb(28c840)", fg_color = "rgb(ffffff)", size = 12, icon = "+",
+    action = "hyprctl dispatch fullscreen 1",
+  })
+  hl.plugin.hyprbars.add_button({
+    bg_color = "rgb(febc2e)", fg_color = "rgb(ffffff)", size = 12, icon = "-",
+    action = "hyprctl dispatch movetoworkspacesilent special:minimized",
+  })
+end
