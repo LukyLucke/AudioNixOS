@@ -1,0 +1,20 @@
+#!/bin/sh
+# health-check: quick PASS/FAIL report for the nixos-config setup.
+R="$HOME/nixos-config"
+BIN="$HOME/.local/bin"
+bad=0
+pass() { echo "PASS  $*"; }
+fail() { echo "FAIL  $*"; bad=1; }
+cd "$R" || { echo "FAIL  cannot cd to $R"; exit 1; }
+
+echo "branch: $(git rev-parse --abbrev-ref HEAD)"
+if [ -z "$(git status --porcelain)" ]; then pass "git tree clean"; else fail "git tree not clean"; git status --short; fi
+[ ! -e "$BIN/perplexity-toggle" ] && pass "perplexity-toggle removed" || fail "perplexity-toggle still linked"
+for n in popout-toggle thunar-toggle terminal-toggle bind-check; do
+  [ -x "$BIN/$n" ] && pass "$n linked" || fail "$n missing in $BIN"
+done
+case ":$PATH:" in *":$BIN:"*) pass "$BIN is in PATH" ;; *) fail "$BIN is not in PATH" ;; esac
+if [ -x "$BIN/bind-check" ]; then "$BIN/bind-check" >/dev/null && pass "bind-check" || { fail "bind-check"; "$BIN/bind-check"; }; fi
+if grep -rniI perplexity . --exclude-dir=.git >/dev/null; then fail "perplexity still mentioned"; else pass "no perplexity mentions"; fi
+if hyprctl monitors -j >/dev/null 2>&1; then pass "Hyprland responds"; else fail "Hyprland not responding"; fi
+exit "$bad"
