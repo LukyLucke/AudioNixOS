@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Rebuild, reload Hyprland, test show-desktop, audit the repo for leftovers.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+ok()  { printf '  ok   %s\n' "$*"; }
+bad() { printf '  FAIL %s\n' "$*"; FAILED=1; }
+FAILED=0
+
+echo "==> rebuild"
+sudo nixos-rebuild switch --flake .#Unibook || { echo "rebuild failed"; exit 1; }
+
+echo "==> hyprctl reload"
+hyprctl reload >/dev/null && ok "reload sent"
+sleep 2
+hyprctl -j clients | jq -e '[.[]|select(.class|test("retro"))]|length==1' >/dev/null \
+  && ok "exactly one cool-retro-term window" || bad "cool-retro-term window count is not 1"
+
+echo "==> show-desktop test (current workspace)"
+ws() { hyprctl activeworkspace -j | jq -r .id; }
+count_ws() { hyprctl -j clients | jq --argjson w "$(ws)" '[.[]|select(.workspace.id==$w and .mapped and (.class|test("retro")|not))]|length'; }
+[ -s "/tmp/showdesktop-$(ws)" ] && ~/.local/bin/show-desktop && sleep 1
+BEFORE=$(count_ws)
+SAVED=$(hyprctl activewindow -j | jq -r '.address // empty')
+if [ "$BEFORE" -lt 1 ]; then
+  bad "need at least one normal window on this workspace"
+else
+  ~/.local/bin/show-desktop; sleep 1
+  [ "$(count_ws)" -eq 0 ] && ok "windows hidden ($BEFORE moved to special:desk)" || bad "windows not hidden"
+  ~/.local/bin/show-desktop; sleep 1
+  [ "$(count_ws)" -eq "$BEFORE" ] && ok "windows restored ($BEFORE)" || bad "windows not restored"
+  NOW=$(hyprctl activewindow -j | jq -r '.address // empty')
+  [ "$NOW" = "$SAVED" ] && ok "previous window focused again" || bad "focus not restored (now $NOW, expected $SAVED)"
+fi
+
+echo "==> repo audit"
+n=$(git ls-files | grep -cE '(~|\.bak.*|\.orig|\.rej)$|__pycache__|\.pyc$'); [ "$n" -eq 0 ] && ok "no backup/cache files tracked" || { bad "$n backup/cache files tracked:"; git ls-files | grep -E '(~|\.bak.*|\.orig|\.rej)$|__pycache__|\.pyc$'; }
+echo "  duplicate hyprland.start launches:"
+grep -ho 'exec_cmd("[^"]*")' home/hyprland.lua | sort | uniq -d | sed 's/^/    /'
+echo "  scripts/ files referenced nowhere else:"
+for s in $(ls scripts); do
+  git grep -qI -- "$s" -- . ":!scripts/$s" || echo "    scripts/$s"
+done
+echo "  files in home/ referenced nowhere else:"
+for f in $(ls home); do
+  git grep -qI -- "$f" -- . ":!home/$f" || echo "    home/$f"
+done
+echo "  commented-out hl.* / bind lines:"
+git grep -nE '^\s*--\s*hl\.' -- 'home/*.lua' | sed 's/^/    /'
+git ls-files | while read -r f; do [ -s "$f" ] && ! grep -qI . "$f" && echo "    $f"; done
+git ls-files | while read -r f; do file -b --mime "$f" | grep -q 'charset=binary' && echo "    $f"; done
+
+exit $FAILED
