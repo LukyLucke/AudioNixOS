@@ -382,7 +382,7 @@ hl.window_rule({
   -- DMS Spotlight: quick Left Ctrl tap sends Ctrl+F24 through keyd
   hl.bind("F24", hl.dsp.exec_cmd([[sh -c 'f=$XDG_RUNTIME_DIR/cmd-tap; n=$(date +%s%N); p=$(cat $f 2>/dev/null || echo 0); if [ $((n-p)) -lt 400000000 ]; then echo 0 > $f; dms ipc call spotlight toggle; else echo $n > $f; fi']]))
   -- Right Cmd tap (keyd sends F23) toggles the dock
-  hl.bind("XF86TouchpadOff", hl.dsp.exec_cmd([[sh -c 'date >> /tmp/f23.log; dms ipc call dock toggle >> /tmp/f23.log 2>&1']]))
+  hl.bind("XF86TouchpadOff", hl.dsp.exec_cmd("dms ipc call dock toggle"))
 
   -- Mission Center
   -- Task manager dropdown: left side, same geometry as Thunar
