@@ -4,7 +4,7 @@
 POP="$(dirname "$0")/popout-geom"; [ -x "$POP" ] || POP="$HOME/.local/bin/popout-geom"
 exec python3 - "$POP" <<'PYEOF'
 import json, subprocess, sys
-POPOUTS = {"thunar", "perplexity-pop", "org.telegram.desktop", "max"}
+POPOUTS = {"thunar", "org.telegram.desktop", "max"}
 def hc(*a): return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
 m = [x for x in hc("monitors") if x["focused"]][0]
 s = m["scale"]; H = round(m["height"] / s)

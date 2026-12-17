@@ -1,4 +1,0 @@
-#!/bin/sh
-# Perplexity (Floorp) pop-out on the left side.
-exec "$HOME/.local/bin/popout-toggle" perplexity perplexity-pop \
-  floorp --no-remote --name perplexity-pop -P perplexity https://www.perplexity.ai

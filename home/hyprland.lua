@@ -313,22 +313,8 @@ hl.window_rule({
     animation = "slidefade -100%",
   })
 
-  -- Perplexity (Floorp) dropdown: left side, same geometry as Thunar
-  hl.bind("SUPER + A", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/perplexity-toggle"))
 
-  hl.window_rule({
-    name = "perplexity-dropdown",
-    match = { class = "^(perplexity-pop)$" },
-                 float = true,
-                 workspace = "special:perplexity silent",
-                 size = "(monitor_w*0.35) (monitor_h*0.9583)",
-                 move = "0 (monitor_h*0.0083)",
-  })
 
-  hl.workspace_rule({
-    workspace = "special:perplexity",
-    animation = "slidefade -100%",
-  })
 
   -- qBittorrent: bottom slide-up dropdown
   hl.bind("CTRL + U", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/qbittorrent-toggle"))
@@ -492,7 +478,6 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("floorp")
   hl.exec_cmd("/run/current-system/sw/bin/max")
   hl.exec_cmd("/run/current-system/sw/bin/thunar", { workspace = "special:thunar silent" })
-  hl.exec_cmd("floorp --no-remote --name perplexity-pop -P perplexity https://www.perplexity.ai", { workspace = "special:perplexity silent" })
   hl.exec_cmd("sleep 3 && " .. os.getenv("HOME") .. "/.local/bin/telegram-toggle")
   hl.exec_cmd("sleep 5 && " .. os.getenv("HOME") .. "/.local/bin/happ-toggle start")
   hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/thunar-toggle --watch")
