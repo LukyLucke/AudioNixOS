@@ -381,11 +381,14 @@ hl.window_rule({
   -- DMS Spotlight: quick Left Ctrl tap sends Ctrl+F24 through keyd
   hl.bind("F24", hl.dsp.exec_cmd([[sh -c 'f=$XDG_RUNTIME_DIR/cmd-tap; n=$(date +%s%N); p=$(cat $f 2>/dev/null || echo 0); if [ $((n-p)) -lt 400000000 ]; then echo 0 > $f; dms ipc call spotlight toggle; else echo $n > $f; fi']]))
   -- Right Cmd tap (keyd sends F23) toggles the dock
-  hl.bind("F23", hl.dsp.exec_cmd("dms ipc call dock toggle"))
+  hl.bind("XF86TouchpadOff", hl.dsp.exec_cmd("dms ipc call dock toggle"))
 
   -- Mission Center
   -- Task manager dropdown: left side, same geometry as Thunar
-  hl.bind("CTRL + SHIFT + Escape", hl.dsp.exec_cmd([[sh -c 'hyprctl clients | grep -qi "class: io.missioncenter" || { missioncenter & sleep 1.2; }; hyprctl dispatch togglespecialworkspace taskmgr']]))
+  hl.bind("CTRL + SHIFT + Escape", function()
+    hl.exec_cmd([[sh -c 'hyprctl clients | grep -qi "class: io.missioncenter" || missioncenter']])
+    hl.dispatch(hl.dsp.workspace.toggle_special("taskmgr"))
+  end)
   -- Dropdown terminal (DMS plugin, tabs)
   hl.bind("ALT + grave", hl.dsp.exec_cmd("dms ipc call plugins toggle dropdownTerminal"))
 
@@ -568,7 +571,6 @@ hl.bind("CTRL + Return", hl.dsp.exec_cmd("io.elementary.terminal -n"))
 hl.bind("CTRL + K", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout next"))
 hl.bind("Escape", function()
   hl.exec_cmd("/home/uniarm/.local/bin/keep-popout esc")
-  hl.exec_cmd("dms ipc call dock hide")
 end)
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 -- Touchpad tuning: this pad sends short flicks, so the thresholds are lower than the defaults.
