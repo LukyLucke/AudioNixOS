@@ -214,7 +214,7 @@ end, {
 
 -- Launcher, lock, logout
 hl.bind("CTRL + Space", hl.dsp.exec_cmd("hyprctl switchxkblayout current next"))
-hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
+-- hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("SUPER + Escape", hl.dsp.exec_cmd("wlogout"))
 
 -- Screenshots
