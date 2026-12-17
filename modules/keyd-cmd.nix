@@ -1,4 +1,9 @@
-{ ... }: {
+{ pkgs, ... }: {
+  # Lets your user talk to the keyd socket (needed by keyd-application-mapper).
+  users.groups.keyd = { };
+  users.users.uniarm.extraGroups = [ "keyd" ];
+  environment.systemPackages = [ pkgs.keyd ];
+
   services.keyd = {
     enable = true;
     keyboards.default = {
