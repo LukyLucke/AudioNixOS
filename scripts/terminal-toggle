@@ -5,7 +5,7 @@ getws() { hyprctl clients -j | jq -r --arg c "$C" '.[] | select(.class==$c) | .w
 CUR=$(getws)
 if [ -z "$CUR" ]; then
   io.elementary.terminal >/dev/null 2>&1 &
-  for i in $(seq 1 24); do sleep 0.25; CUR=$(getws); [ -n "$CUR" ] && break; done
+  for _ in $(seq 1 24); do sleep 0.25; CUR=$(getws); [ -n "$CUR" ] && break; done
 fi
 ACT=$(hyprctl activeworkspace -j | jq -r .id)
 if [ "$CUR" = "$ACT" ]; then
@@ -13,6 +13,7 @@ if [ "$CUR" = "$ACT" ]; then
 else
   hyprctl dispatch "hl.dsp.window.move({ workspace = $ACT, follow = false, window = '$W' })"
   hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$W' })"
+# shellcheck disable=SC2046 # intentional word splitting
   set -- $($HOME/.local/bin/popout-geom top)
   hyprctl dispatch "hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = '$W' })"
   hyprctl dispatch "hl.dsp.window.move({ x = $1, y = $2, window = '$W' })"

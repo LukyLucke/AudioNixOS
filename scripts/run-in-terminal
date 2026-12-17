@@ -7,7 +7,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --paste) PASTE=1 ;;
     --selection) SRC=sel ;;
-    --file) SRC=file; ARG="$2"; shift ;;
+    --file) SRC="file"; ARG="$2"; shift ;;
     --cmd) SRC=cmd; ARG="$2"; shift ;;
   esac
   shift
@@ -19,12 +19,12 @@ PREV=$(hyprctl activewindow -j | jq -r '.address // empty')
 "$B/rit-prepare" "$SRC" "$ARG" "$D"
 [ -s "$D/cmd.txt" ] || { notify-send "Run in terminal" "Nothing selected"; rm -rf "$D"; exit 1; }
 io.elementary.terminal -t -x "$B/rit-inner $D" >/dev/null 2>&1 &
-for i in $(seq 1 40); do
+for _ in $(seq 1 40); do
   sleep 0.25
   hyprctl clients -j | jq -e 'any(.[]; .class=="io.elementary.terminal")' >/dev/null && break
 done
 "$B/term-show" show
-for i in $(seq 1 2400); do [ -f "$D/done" ] && break; sleep 0.25; done
+for _ in $(seq 1 2400); do [ -f "$D/done" ] && break; sleep 0.25; done
 if [ "$(cat "$D/done" 2>/dev/null)" = ok ]; then
   sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$D/out" > "$D/clean"
   wl-copy -n < "$D/clean"

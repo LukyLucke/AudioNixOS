@@ -4,6 +4,7 @@ addr() { $HC clients -j | python3 -c 'import json,sys
 print(next((c["address"] for c in json.load(sys.stdin) if c["class"]=="Happ"),""))'; }
 
 center() {
+# shellcheck disable=SC2046 # intentional word splitting
   set -- $($HOME/.local/bin/popout-geom center 35 36)
   $HC eval "hl.dispatch(hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = 'address:$A' }))" >/dev/null
   $HC eval "hl.dispatch(hl.dsp.window.move({ x = $1, y = $2, window = 'address:$A' }))" >/dev/null
@@ -12,7 +13,7 @@ center() {
 A=$(addr)
 if [ -z "$A" ]; then
   /run/current-system/sw/bin/happ >/dev/null 2>&1 &
-  for i in $(seq 1 200); do
+  for _ in $(seq 1 200); do
     A=$(addr)
     [ -n "$A" ] && break
     sleep 0.1

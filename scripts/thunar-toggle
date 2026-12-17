@@ -1,5 +1,4 @@
 #!/bin/sh
-HYPRCTL=/run/current-system/sw/bin/hyprctl
 
 if [ "$1" = "--watch" ]; then
 exec python3 - <<'PYEOF'

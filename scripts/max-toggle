@@ -3,6 +3,7 @@ HYPRCTL=/run/current-system/sw/bin/hyprctl
 place() {
   ADDR=$($HYPRCTL clients -j | python3 -c "import json,sys;print(next((c['address'] for c in json.load(sys.stdin) if c['class']=='max'),''))")
   [ -n "$ADDR" ] || return 1
+# shellcheck disable=SC2046 # intentional word splitting
   set -- $($HOME/.local/bin/popout-geom right)
   $HYPRCTL eval "hl.dispatch(hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = 'address:$ADDR' }))" >/dev/null
   $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ x = $1, y = $2, window = 'address:$ADDR' }))" >/dev/null

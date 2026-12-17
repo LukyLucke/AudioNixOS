@@ -8,6 +8,7 @@ fi
 ACT=$(hyprctl activeworkspace -j | jq -r .id)
 hyprctl dispatch "hl.dsp.window.move({ workspace = $ACT, follow = false, window = '$W' })" >/dev/null
 hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$W' })" >/dev/null
+# shellcheck disable=SC2046 # intentional word splitting
 set -- $("$HOME/.local/bin/popout-geom" top)
 hyprctl dispatch "hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = '$W' })" >/dev/null
 hyprctl dispatch "hl.dsp.window.move({ x = $1, y = $2, window = '$W' })" >/dev/null
