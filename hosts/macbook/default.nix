@@ -795,6 +795,7 @@ in
     psmisc
     unzip
     ghostty
+    unar
     pkgs.ranger pkgs.w3m pkgs.elinks pkgs.links2 pkgs.mc pkgs.btop pkgs.micro
     # ---------------- MB fan control helper ----------------
     # Makes `mbfancontrol` available as a command.

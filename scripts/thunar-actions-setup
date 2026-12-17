@@ -1,0 +1,20 @@
+#!/usr/bin/env python3
+# Adds "Run in terminal" and "Extract here" to Thunar's right-click menu (safe to repeat).
+import os, xml.etree.ElementTree as ET
+p = os.path.expanduser("~/.config/Thunar/uca.xml")
+if os.path.islink(p):
+    print("NOTE: uca.xml is managed by Nix; skipping"); raise SystemExit
+root = ET.parse(p).getroot() if os.path.exists(p) else ET.Element("actions")
+have = {a.findtext("name") for a in root.findall("action")}
+B = os.path.expanduser("~/.local/bin")
+def add(uid, name, cmd, patterns, kinds, icon):
+    if name in have: return
+    a = ET.SubElement(root, "action")
+    for tag, txt in [("icon", icon), ("name", name), ("unique-id", uid), ("command", cmd), ("description", name), ("patterns", patterns)]:
+        ET.SubElement(a, tag).text = txt
+    for k in kinds: ET.SubElement(a, k)
+add("1766000000-1", "Run in terminal", f"{B}/run-in-terminal --file %f", "*", ["other-files", "text-files"], "utilities-terminal")
+add("1766000000-2", "Extract here", f"{B}/extract-here %F", "*.zip;*.rar;*.7z;*.tar;*.tar.*;*.tgz;*.gz;*.xz;*.bz2;*.zst", ["other-files"], "package-x-generic")
+os.makedirs(os.path.dirname(p), exist_ok=True)
+ET.indent(root); ET.ElementTree(root).write(p, encoding="UTF-8", xml_declaration=True)
+print("Thunar actions ready (reopen Thunar windows)")

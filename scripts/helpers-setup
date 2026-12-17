@@ -1,0 +1,17 @@
+#!/bin/sh
+# Safe to repeat: registers extract-here as the archive handler and adds the Thunar actions.
+B="$HOME/.local/bin"
+MIMES="application/zip application/x-rar application/vnd.rar application/x-7z-compressed application/x-tar application/gzip application/x-xz application/x-bzip2 application/x-compressed-tar application/x-bzip-compressed-tar application/x-xz-compressed-tar application/zstd application/x-zstd-compressed-tar"
+mkdir -p "$HOME/.local/share/applications"
+{
+  printf '[Desktop Entry]\nType=Application\nName=Extract Here\n'
+  printf 'Exec=%s/extract-here %%F\nIcon=package-x-generic\nNoDisplay=true\nTerminal=false\n' "$B"
+  printf 'MimeType=%s;\n' "$(echo $MIMES | tr ' ' ';')"
+} > "$HOME/.local/share/applications/extract-here.desktop"
+update-desktop-database "$HOME/.local/share/applications" 2>/dev/null
+if [ -L "$HOME/.config/mimeapps.list" ]; then
+  echo "NOTE: mimeapps.list is managed by Nix; set the defaults there"
+else
+  for t in $MIMES; do xdg-mime default extract-here.desktop "$t"; done
+fi
+"$B/thunar-actions-setup"

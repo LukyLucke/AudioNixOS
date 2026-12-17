@@ -1,0 +1,10 @@
+#!/bin/sh
+# rit-inner DIR : runs inside the terminal. Shows the command, waits for Enter, runs it.
+D="$1"
+trap 'echo cancel > "$D/done"; exit 130' INT
+echo "Command to run:"; echo
+sed 's/^/    /' "$D/cmd.txt"
+printf '\nPress Enter to run, Ctrl+C to cancel. '
+read _
+sh "$D/cmd.txt" 2>&1 | tee "$D/out"
+echo ok > "$D/done"

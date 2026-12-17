@@ -1,0 +1,23 @@
+#!/bin/sh
+# helpers-check: verifies the terminal replacement, run-in-terminal, extraction and layout. Exit 1 on any FAIL.
+bad=0
+ok() { echo "ok    $*"; }
+no() { echo "FAIL  $*"; bad=1; }
+B="$HOME/.local/bin"
+for c in unar wl-copy wl-paste wtype notify-send jq io.elementary.terminal; do
+  command -v "$c" >/dev/null && ok "$c installed" || no "$c missing"
+done
+for s in run-in-terminal rit-inner rit-prepare term-show extract-here extract-selftest thunar-actions-setup terminal-toggle popout-geom layout-check; do
+  [ -x "$B/$s" ] && ok "$s deployed" || no "$s not deployed"
+done
+pgrep -x tildaz >/dev/null && no "TildaZ is still running" || ok "TildaZ not running"
+hyprctl binds 2>/dev/null | grep -q terminal-toggle && ok "grave key -> terminal-toggle" || echo "warn  could not confirm grave bind"
+err=$(hyprctl configerrors); [ -z "$err" ] && ok "no Hyprland config errors" || no "config errors: $err"
+for t in application/zip application/x-rar application/x-7z-compressed application/x-tar application/gzip; do
+  [ "$(xdg-mime query default $t)" = extract-here.desktop ] && ok "$t -> extract-here" || no "$t handler is $(xdg-mime query default $t)"
+done
+grep -q 'Run in terminal' "$HOME/.config/Thunar/uca.xml" 2>/dev/null && ok "Thunar actions present" || no "Thunar actions missing"
+"$B/extract-selftest" || bad=1
+"$B/layout-check" >/dev/null && ok "layout-check" || { no "layout-check"; "$B/layout-check"; }
+[ $bad = 0 ] && echo "ALL OK" || echo "SOME CHECKS FAILED"
+exit $bad

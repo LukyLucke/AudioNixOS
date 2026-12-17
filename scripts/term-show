@@ -1,0 +1,14 @@
+#!/bin/sh
+# term-show show|hide : brings the dropdown terminal in or out, same geometry as terminal-toggle
+C=io.elementary.terminal; W="class:$C"
+if [ "$1" = hide ]; then
+  hyprctl dispatch "hl.dsp.window.move({ workspace = 'special:stash', follow = false, window = '$W' })" >/dev/null
+  exit 0
+fi
+ACT=$(hyprctl activeworkspace -j | jq -r .id)
+hyprctl dispatch "hl.dsp.window.move({ workspace = $ACT, follow = false, window = '$W' })" >/dev/null
+hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$W' })" >/dev/null
+set -- $("$HOME/.local/bin/popout-geom" top)
+hyprctl dispatch "hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = '$W' })" >/dev/null
+hyprctl dispatch "hl.dsp.window.move({ x = $1, y = $2, window = '$W' })" >/dev/null
+hyprctl dispatch "hl.dsp.focus({ window = '$W' })" >/dev/null

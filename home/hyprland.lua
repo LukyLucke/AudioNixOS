@@ -405,7 +405,7 @@ hl.window_rule({
 
   -- Wofi launcher: Tab + `
   hl.bind("TAB + GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/wofi-toggle"))
-  hl.bind("GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/tildaz --toggle"))
+  hl.bind("GRAVE", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/terminal-toggle"))
   -- Wofi power menu: Super + P
   hl.bind("SUPER + P", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/wofi-power-menu"))
 
@@ -543,7 +543,7 @@ hl.bind("CTRL + D", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/show-deskt
 
 -- TildaZ at login
 hl.on("hyprland.start", function()
-  hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/tildaz")
+  -- tildaz replaced by io.elementary.terminal (see scripts/terminal-toggle)
 end)
 
 -- Shift+Enter: new regular Elementary Terminal window
@@ -571,3 +571,14 @@ hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 hl.bind("ALT + BackSpace", hl.dsp.send_shortcut({ mods = "", key = "Delete" }))
 hl.bind("ALT + Up",        hl.dsp.send_shortcut({ mods = "", key = "Prior" }))
 hl.bind("ALT + Down",      hl.dsp.send_shortcut({ mods = "", key = "Next" }))
+
+-- Run selected text / files in the dropdown terminal (scripts/run-in-terminal)
+hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --selection"))
+hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --paste --selection"))
+
+-- Terminal transparency (replaces TildaZ's 75%)
+hl.window_rule({
+  name = "terminal-opacity",
+  match = { class = "^io\\.elementary\\.terminal$" },
+  opacity = "0.75 0.75",
+})

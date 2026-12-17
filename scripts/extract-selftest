@@ -1,0 +1,14 @@
+#!/bin/sh
+# Builds two test archives and checks the Keka-style extraction rule.
+T=$(mktemp -d /tmp/xt.XXXXXX)
+python3 - "$T" <<'PYEOF'
+import sys, zipfile
+t = sys.argv[1]
+with zipfile.ZipFile(t + "/one.zip", "w") as z: z.writestr("a.txt", "x")
+with zipfile.ZipFile(t + "/two.zip", "w") as z: z.writestr("a.txt", "x"); z.writestr("b.txt", "y")
+PYEOF
+"$HOME/.local/bin/extract-here" "$T/one.zip" "$T/two.zip" >/dev/null 2>&1
+r=0
+[ -f "$T/a.txt" ] && echo "ok    single-item archive extracts in place" || { echo "FAIL  single-item extraction"; r=1; }
+[ -f "$T/two/a.txt" ] && echo "ok    multi-item archive gets its own folder" || { echo "FAIL  multi-item extraction"; r=1; }
+rm -rf "$T"; exit $r
