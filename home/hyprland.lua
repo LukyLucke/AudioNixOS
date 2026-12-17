@@ -440,12 +440,24 @@ hl.window_rule({
 
 -- DMS Include Configs
 
--- Show desktop toggle
-hl.bind("SUPER + D", function()
-  hl.plugin.hyprwinwrap.focus("cool-retro-term.")
-end)
 
 require("dms.cursor")
+
+-- Show desktop toggle: SUPER+D focuses the background terminal, again restores previous window
+local sd_prev = nil
+hl.bind("SUPER + D", function()
+  local w = hl.get_active_window()
+  if w ~= nil and w.class == "cool-retro-term." then
+    hl.plugin.hyprwinwrap.focus("cool-retro-term.")
+    if sd_prev ~= nil then
+      hl.dispatch(hl.dsp.focus({ window = "address:" .. sd_prev }))
+    end
+    sd_prev = nil
+  else
+    sd_prev = (w ~= nil) and w.address or nil
+    hl.plugin.hyprwinwrap.focus("cool-retro-term.")
+  end
+end)
 
 -- hyprwinwrap: Cool Retro Term as desktop background
 
@@ -541,10 +553,6 @@ hl.window_rule({
   animation = "slide top",
 })
 
--- Start CRT desktop background at login
-hl.on("hyprland.start", function()
-  hl.exec_cmd("bash /home/uniarm/.config/hypr/start-hyprwinwrap.sh")
-end)
 
 -- Cmd+D (arrives as CTRL+D via keyd): show desktop / restore windows
 hl.bind("CTRL + D", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/show-desktop"))
