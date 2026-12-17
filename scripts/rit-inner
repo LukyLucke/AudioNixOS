@@ -1,10 +1,15 @@
 #!/bin/sh
 # rit-inner DIR : runs inside the terminal. Shows the command, waits for Enter, runs it.
 D="$1"
+# If you press Ctrl+C, write cancel to the done file and quit
 trap 'echo cancel > "$D/done"; exit 130' INT
+# Show the command, indented
 echo "Command to run:"; echo
 sed 's/^/    /' "$D/cmd.txt"
 printf '\nPress Enter to run, Ctrl+C to cancel. '
+# Wait for Enter
 read _
+# Run the command, show its output and also save it to $D/out
 sh "$D/cmd.txt" 2>&1 | tee "$D/out"
+# Tell run-in-terminal that the command finished
 echo ok > "$D/done"

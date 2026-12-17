@@ -2,9 +2,12 @@
 # rit-prepare sel|file|cmd ARG DIR : writes the command text to DIR/cmd.txt
 SRC="$1"; ARG="$2"; D="$3"
 case "$SRC" in
+  # sel: use the selected text (primary selection), or the clipboard if nothing is selected
   sel) wl-paste -p -n > "$D/cmd.txt" 2>/dev/null
        [ -s "$D/cmd.txt" ] || wl-paste -n > "$D/cmd.txt" 2>/dev/null ;;
+  # file: run the file directly if it is executable, otherwise with sh (the path is shell-quoted)
   file) q=$(python3 -c 'import shlex,sys;print(shlex.quote(sys.argv[1]))' "$ARG")
         if [ -x "$ARG" ]; then echo "$q" > "$D/cmd.txt"; else echo "sh $q" > "$D/cmd.txt"; fi ;;
+  # cmd: use the text given on the command line
   cmd) printf '%s\n' "$ARG" > "$D/cmd.txt" ;;
 esac

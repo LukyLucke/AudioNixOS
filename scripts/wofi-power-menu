@@ -1,5 +1,6 @@
 #!/bin/sh
 
+# Show the menu in wofi (dmenu mode) and store the chosen entry in $choice
 choice=$(printf '%s\n' \
   'reboot' \
   'rebuild-switch' \
@@ -8,11 +9,13 @@ choice=$(printf '%s\n' \
   'hibernate' \
 | wofi --show dmenu --prompt 'Power:' --insensitive)
 
+# Run the action that matches the choice
 case "$choice" in
   reboot)
     systemctl reboot
     ;;
   rebuild-switch)
+    # Asks for your password in a graphical prompt, then rebuilds the system
     pkexec nixos-rebuild switch
     ;;
   poweroff)

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
+# If the wofi launcher is already open, close it; otherwise open it. ([w] in the pattern stops pgrep from matching itself.)
 if pgrep -f '[w]ofi --show' >/dev/null 2>&1; then
   pkill -f '[w]ofi --show'
 else
+  # Open wofi listing both commands (run) and desktop apps (drun)
   exec wofi --show run,drun
 fi

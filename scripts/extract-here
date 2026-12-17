@@ -1,8 +1,11 @@
 #!/bin/sh
 # extract-here ARCHIVE...  -- Keka-style: extract next to the archive.
 # unar makes a containing folder only when the archive has more than one top-level item.
+# Handle each archive given on the command line
 for f in "$@"; do
+  # d = the folder the archive is in
   d=$(dirname "$f")
+  # Extract with unar; success shows a notification, failure shows an error with the last 3 lines of output
   if out=$(unar -o "$d" "$f" 2>&1); then
     notify-send "Extracted" "$(basename "$f")"
   else

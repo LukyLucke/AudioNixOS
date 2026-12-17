@@ -2,6 +2,7 @@
 import json, shlex, subprocess
 from pathlib import Path
 
+# Saved session file written by hypr-session-save
 state = Path.home() / ".local/state/hypr-session.json"
 if not state.exists():
     raise SystemExit(0)
@@ -11,9 +12,11 @@ try:
 except Exception:
     raise SystemExit(0)
 
+# Escape backslashes and quotes so the command can sit inside a Lua string
 def lua_escape(value):
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
+# Start every saved command again on the workspace it was on
 for entry in saved:
     command = entry.get("command") or []
     workspace = entry.get("workspace")
@@ -21,10 +24,13 @@ for entry in saved:
     if not command or not workspace or workspace < 1:
         continue
 
+    # Join the command parts into one safely quoted shell command
     shell_command = " ".join(shlex.quote(part) for part in command)
+    # Build the Hyprland (Lua) command: exec_cmd(command, { workspace = N })
     expression = (
         f'hl.dsp.exec_cmd("{lua_escape(shell_command)}", '
         f'{{workspace = {workspace}}})'
     )
 
+    # Send it to Hyprland
     subprocess.run(["hyprctl", "dispatch", expression], check=False)

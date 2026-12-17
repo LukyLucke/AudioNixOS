@@ -2,6 +2,7 @@
 # run-in-terminal [--paste] --selection | --file PATH | --cmd "text"
 # Shows the command in the dropdown terminal, waits for Enter, runs it, copies the output
 # to the clipboard and (with --paste) pastes it back into the window you came from.
+# Defaults, then read the command-line options
 PASTE=0; SRC=""; ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -12,19 +13,28 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
+# Quit with a usage message if no source was given
 [ -n "$SRC" ] || { echo "usage: run-in-terminal [--paste] --selection | --file PATH | --cmd TEXT" >&2; exit 2; }
+# B = where the helper scripts live; D = temporary folder for this run
 B="$HOME/.local/bin"
 D=$(mktemp -d /tmp/rit.XXXXXX)
+# PREV = the window you came from (to paste back into later)
 PREV=$(hyprctl activewindow -j | jq -r '.address // empty')
+# Prepare the command text from the selection, file or argument
 "$B/rit-prepare" "$SRC" "$ARG" "$D"
 [ -s "$D/cmd.txt" ] || { notify-send "Run in terminal" "Nothing selected"; rm -rf "$D"; exit 1; }
+# Start the terminal running rit-inner, which shows the command and waits for Enter
 io.elementary.terminal -t -x "$B/rit-inner $D" >/dev/null 2>&1 &
+# Wait up to 10 seconds for the terminal window to appear
 for _ in $(seq 1 40); do
   sleep 0.25
   hyprctl clients -j | jq -e 'any(.[]; .class=="io.elementary.terminal")' >/dev/null && break
 done
+# Bring the dropdown terminal into view
 "$B/term-show" show
+# Wait (up to 10 minutes) until rit-inner writes the done file
 for _ in $(seq 1 2400); do [ -f "$D/done" ] && break; sleep 0.25; done
+# Command finished OK: strip colour codes from the output, copy it to the clipboard, and optionally paste it back
 if [ "$(cat "$D/done" 2>/dev/null)" = ok ]; then
   sed -E 's/\x1b\[[0-9;?]*[A-Za-z]//g' "$D/out" > "$D/clean"
   wl-copy -n < "$D/clean"
@@ -39,4 +49,5 @@ if [ "$(cat "$D/done" 2>/dev/null)" = ok ]; then
     notify-send "Run in terminal" "Output copied to clipboard"
   fi
 fi
+# Clean up the temporary folder
 rm -rf "$D"

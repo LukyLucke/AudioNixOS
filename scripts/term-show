@@ -1,10 +1,12 @@
 #!/bin/sh
 # term-show show|hide : brings the dropdown terminal in or out, same geometry as terminal-toggle
 C=io.elementary.terminal; W="class:$C"
+# hide: send the terminal to the special:stash workspace
 if [ "$1" = hide ]; then
   hyprctl dispatch "hl.dsp.window.move({ workspace = 'special:stash', follow = false, window = '$W' })" >/dev/null
   exit 0
 fi
+# show: move the terminal to this workspace, float it, place it as the top strip and focus it
 ACT=$(hyprctl activeworkspace -j | jq -r .id)
 hyprctl dispatch "hl.dsp.window.move({ workspace = $ACT, follow = false, window = '$W' })" >/dev/null
 hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$W' })" >/dev/null

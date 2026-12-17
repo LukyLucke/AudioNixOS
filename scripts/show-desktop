@@ -1,9 +1,13 @@
 #!/bin/sh
+# ACT = current workspace; F = list of windows hidden by this script; A = remembers which window was focused
 ACT=$(hyprctl activeworkspace -j | jq -r .id)
 F=/tmp/showdesktop-$ACT
 A=$F.active
+# mv_to <workspace> <window address>: move a window without following it
 mv_to() { hyprctl dispatch "hl.dsp.window.move({ workspace = '$1', follow = false, window = 'address:$2' })" >/dev/null; }
+# Focus / unfocus the Cool Retro Term desktop background (hyprwinwrap)
 toggle_bg() { hyprctl eval 'hl.plugin.hyprwinwrap.focus("cool-retro-term.")' >/dev/null; }
+# A list file exists, so windows are hidden: bring them all back and restore focus
 if [ -s "$F" ]; then
   while read -r a; do mv_to "$ACT" "$a"; done < "$F"
   rm -f "$F"
@@ -14,6 +18,7 @@ if [ -s "$F" ]; then
   fi
   rm -f "$A"
 else
+  # Otherwise hide: remember the active window, list the other windows on this workspace (not the retro terminal) and move them to special:desk
   hyprctl activewindow -j | jq -r 'select((.class // "")|test("retro")|not)|.address // empty' > "$A"
   hyprctl clients -j | jq -r --argjson ws "$ACT" '.[] | select(.workspace.id==$ws and .mapped and (.class|test("retro")|not)) | .address' > "$F"
   while read -r a; do mv_to "special:desk" "$a"; done < "$F"

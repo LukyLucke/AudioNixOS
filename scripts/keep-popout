@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 import json, os, subprocess, sys, time
 
+# Width of the pop-out as a percent of the screen (override with the KEEP_PCT environment variable)
 PCT = int(os.environ.get("KEEP_PCT", "35"))
 URL = "https://keep.google.com"
+# Three separate Firefox profiles (one per Google account); Ctrl+K cycles through them
 APPS = ["keep-roman", "keep-gabdag", "keep-apfel"]
+# File remembering which profile is current and whether the pop-out is visible
 ST = os.path.expanduser("~/.cache/keep-popout.json")
 
+# hc: run hyprctl (with j=True, parse its JSON answer)
 def hc(*a, j=False):
     r = subprocess.run(["hyprctl"] + (["-j"] if j else []) + list(a),
                        capture_output=True, text=True)
@@ -14,14 +18,17 @@ def hc(*a, j=False):
 def dp(*a):
     hc("dispatch", *a)
 
+# L: send a Lua dispatch command to Hyprland
 def L(code):
     hc("dispatch", code)
 
+# client: the window with this class, or nothing if it is not open
 def client(cls):
     for c in hc("clients", j=True):
         if c["class"] == cls:
             return c
 
+# geom: position and size of the focused monitor minus the bar; the last number is the pop-out width
 def geom():
     m = next(x for x in hc("monitors", j=True) if x.get("focused"))
     s = m["scale"]
@@ -29,6 +36,7 @@ def geom():
     top, bot = m["reserved"][1], m["reserved"][3]
     return m["x"], m["y"] + top, w, h - top - bot, w * PCT // 100
 
+# load / save: read and write the saved state
 def load():
     try:
         return json.load(open(ST))
@@ -41,6 +49,7 @@ def save(s):
 def sel(cls):
     return f"class:^({cls})$"
 
+# place: make the window floating and pinned (visible on every workspace), set its size, and move it to the right edge (shown) or just off-screen (hidden)
 def place(cls, shown):
     mx, my, mw, mh, pw = geom()
     c = client(cls)
@@ -54,6 +63,7 @@ def place(cls, shown):
     x = mx + mw - pw if shown else mx + mw + 30
     L(f"hl.dsp.window.move({{window='{sel(cls)}', x={x}, y={my}, relative=false}})")
 
+# ensure: start this Firefox profile with Google Keep if it is not running yet, and wait up to 30 seconds for its window
 def ensure(cls):
     if client(cls):
         return
@@ -69,16 +79,19 @@ def ensure(cls):
     place(cls, False)
     time.sleep(0.3)
 
+# show: slide the window in and focus it
 def show(cls):
     ensure(cls)
     place(cls, True)
     L(f"hl.dsp.focus({{window='{sel(cls)}'}})")
 
+# hide: move it off-screen and return focus to the previous window
 def hide(cls):
     if client(cls):
         place(cls, False)
         L("hl.dsp.focus({last=true})")
 
+# Actions: next (default) = show the current profile, or switch to the next profile if already visible; hide = hide it; esc = hide the pop-out if it has focus, otherwise pass Escape through to the active window
 def main():
     act = sys.argv[1] if len(sys.argv) > 1 else "next"
     s = load()

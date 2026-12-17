@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 
+# Start qBittorrent first if it is not running
 if ! pgrep -x qbittorrent >/dev/null 2>&1; then
     nohup qbittorrent >/dev/null 2>&1 &
 
@@ -12,10 +13,12 @@ if ! pgrep -x qbittorrent >/dev/null 2>&1; then
     done
 fi
 
+# Show / hide the qbittorrent special workspace (the dropdown window)
 hyprctl eval 'hl.dispatch(hl.dsp.workspace.toggle_special("qbittorrent"))' >/dev/null
 
 # focus-popout
 sleep 0.1
+# If the dropdown is now visible, give it keyboard focus
 if hyprctl monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:qbittorrent' for m in json.load(sys.stdin)) else 1)"; then
   hyprctl eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(org.qbittorrent.qBittorrent)$" }))'
 fi

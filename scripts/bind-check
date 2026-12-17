@@ -1,11 +1,15 @@
 #!/bin/sh
 # bind-check [CONFIG] [BINDIR]
 # Every ~/.local/bin/<name> used by the Hyprland config must exist and be executable.
+# Which config and script folder to check (defaults to your real ones)
 CFG=${1:-$HOME/.config/hypr/hyprland.lua}
 BIN=${2:-$HOME/.local/bin}
+# bad becomes 1 if any script is missing
 bad=0
+# List every ~/.local/bin/<name> mentioned in the config and check that it exists and is executable
 for n in $(grep -o '\.local/bin/[A-Za-z0-9._-]*' "$CFG" | sed 's|.*/||' | sort -u); do
   [ -x "$BIN/$n" ] || { echo "MISSING: $n"; bad=1; }
 done
+# Print the success message only if nothing was missing; the exit code tells other scripts whether it passed
 [ "$bad" -eq 0 ] && echo "bind-check: all referenced scripts exist"
 exit "$bad"

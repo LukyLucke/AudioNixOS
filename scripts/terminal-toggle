@@ -1,16 +1,23 @@
 #!/bin/sh
+# Window class (identifier) of Elementary Terminal
 C=io.elementary.terminal
 W="class:$C"
+# Prints the workspace number the terminal is on (empty if it is not running)
 getws() { hyprctl clients -j | jq -r --arg c "$C" '.[] | select(.class==$c) | .workspace.id' | head -1; }
+# CUR = the workspace the terminal is on now
 CUR=$(getws)
 if [ -z "$CUR" ]; then
+  # Not running yet: start it and wait up to 6 seconds for its window
   io.elementary.terminal >/dev/null 2>&1 &
   for _ in $(seq 1 24); do sleep 0.25; CUR=$(getws); [ -n "$CUR" ] && break; done
 fi
+# ACT = the workspace you are looking at
 ACT=$(hyprctl activeworkspace -j | jq -r .id)
+# Visible here: hide it in the special:stash workspace. Otherwise bring it here as a floating top strip.
 if [ "$CUR" = "$ACT" ]; then
   hyprctl dispatch "hl.dsp.window.move({ workspace = 'special:stash', follow = false, window = '$W' })"
 else
+  # Move it to this workspace, float it, then size and place it (numbers come from popout-geom)
   hyprctl dispatch "hl.dsp.window.move({ workspace = $ACT, follow = false, window = '$W' })"
   hyprctl dispatch "hl.dsp.window.float({ action = 'enable', window = '$W' })"
 # shellcheck disable=SC2046 # intentional word splitting

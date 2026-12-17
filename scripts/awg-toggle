@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
+# on / off = start / stop the awg0 VPN tunnel (AmneziaWG); anything else toggles it
 case "$1" in
   on)  systemctl start awg0 ;;
   off) systemctl stop awg0 ;;
   *)   if systemctl is-active --quiet awg0; then systemctl stop awg0; else systemctl start awg0; fi ;;
 esac
+# Show a notification with the new state
 if systemctl is-active --quiet awg0; then
   notify-send "AmneziaWG" "awg0 is ON"
 else

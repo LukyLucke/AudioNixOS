@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Forever: save the window layout every 15 seconds (started at login by hyprland.lua)
 while true; do
   ~/.local/bin/hypr-session-save >/dev/null 2>&1 || true
   sleep 15

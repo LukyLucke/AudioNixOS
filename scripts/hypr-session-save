@@ -2,18 +2,22 @@
 import json, os, subprocess
 from pathlib import Path
 
+# File where the open windows are saved (read back by hypr-session-restore)
 state = Path.home() / ".local/state/hypr-session.json"
 state.parent.mkdir(parents=True, exist_ok=True)
 
 try:
+    # Ask Hyprland for all open windows; if it is not running, quit quietly
     clients = json.loads(subprocess.check_output(["hyprctl", "clients", "-j"], text=True))
 except Exception:
     raise SystemExit(0)
 
 entries = []
 seen = set()
+# Window classes that are never saved (launcher, lock screen, logout menu)
 skip = {"wofi", "hyprlock", "hyprsession", "wlogout"}
 
+# For each window, remember its workspace and the exact command that started it (read from /proc/<pid>/cmdline)
 for client in clients:
     pid = client.get("pid")
     workspace = client.get("workspace", {})
@@ -21,6 +25,7 @@ for client in clients:
     window_class = (client.get("class") or "").lower()
     title = client.get("title") or ""
 
+    # Skip windows without a process, and special workspaces such as the pop-outs (their ids are below 1)
     if not pid or workspace_id is None or workspace_id < 1:
         continue
     if window_class in skip:
@@ -35,6 +40,7 @@ for client in clients:
     if not command:
         continue
 
+    # Save each identical command only once
     key = (window_class, tuple(command))
     if key in seen:
         continue
@@ -47,6 +53,7 @@ for client in clients:
         "command": command,
     })
 
+# Write to a temporary file first, then rename it, so a crash never leaves a half-written file
 tmp = state.with_suffix(".tmp")
 tmp.write_text(json.dumps(entries, indent=2))
 tmp.replace(state)

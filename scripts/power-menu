@@ -8,6 +8,7 @@ for term in kitty alacritty foot wezterm ghostty tilix; do
   fi
 done
 
+# Show the menu with dmenu and store the chosen entry in $choice
 choice=$(printf '%s\n' \
   'reboot' \
   'rebuild-switch' \
@@ -16,16 +17,19 @@ choice=$(printf '%s\n' \
   'hibernate' \
 | dmenu -i -p 'Power:')
 
+# Run the action that matches the choice
 case "$choice" in
   reboot)
     systemctl reboot
     ;;
+  # Open a terminal and run the rebuild in it (which terminal depends on what was found above)
   rebuild-switch)
     case "$TERMINAL" in
       kitty)
         kitty -e sh -c 'sudo nixos-rebuild switch; exec zsh'
         ;;
       alacritty)
+        # FIXME: nixos-rebind below is a typo for nixos-rebuild
         alacritty -e sh -c 'sudo nixos-rebind switch; exec zsh'
         ;;
       foot)
@@ -48,6 +52,7 @@ case "$choice" in
   poweroff)
     systemctl poweroff
     ;;
+  # sleep = suspend; hibernate = save to disk and power off
   sleep)
     systemctl suspend
     ;;

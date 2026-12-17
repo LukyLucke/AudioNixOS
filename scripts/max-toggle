@@ -1,14 +1,19 @@
 #!/bin/sh
+# Full path to hyprctl, so the script also works when PATH is minimal
 HYPRCTL=/run/current-system/sw/bin/hyprctl
+# place: find the MAX window and put it in the right-side pop-out position
 place() {
+  # Find the address of the window whose class is max
   ADDR=$($HYPRCTL clients -j | python3 -c "import json,sys;print(next((c['address'] for c in json.load(sys.stdin) if c['class']=='max'),''))")
   [ -n "$ADDR" ] || return 1
 # shellcheck disable=SC2046 # intentional word splitting
   set -- $($HOME/.local/bin/popout-geom right)
+  # popout-geom right prints: x y width height. Resize first, then move.
   $HYPRCTL eval "hl.dispatch(hl.dsp.window.resize({ x = $3, y = $4, exact = true, window = 'address:$ADDR' }))" >/dev/null
   $HYPRCTL eval "hl.dispatch(hl.dsp.window.move({ x = $1, y = $2, window = 'address:$ADDR' }))" >/dev/null
 }
 
+# Start MAX if it is not running and wait up to 5 seconds for its window
 if ! pgrep -x max >/dev/null 2>&1; then
   $HYPRCTL eval 'hl.dispatch(hl.dsp.exec_cmd("/run/current-system/sw/bin/max"))'
   for _ in $(seq 1 50); do
@@ -18,9 +23,11 @@ if ! pgrep -x max >/dev/null 2>&1; then
   sleep 0.3
 fi
 
+# Show / hide the max special workspace
 $HYPRCTL eval 'hl.dispatch(hl.dsp.workspace.toggle_special("max"))'
 
 sleep 0.1
+# If the pop-out is now visible: position it and focus it
 if $HYPRCTL monitors -j | python3 -c "import json,sys; sys.exit(0 if any(m['specialWorkspace']['name']=='special:max' for m in json.load(sys.stdin)) else 1)"; then
   place
   $HYPRCTL eval 'hl.dispatch(hl.dsp.focus({ window = "class:^(max)$" }))'

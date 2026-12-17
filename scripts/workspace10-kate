@@ -1,4 +1,5 @@
 #!/bin/sh
+# Start Kate (opening your NixOS config) if it is not running, and wait up to 5 seconds for its window
 if ! hyprctl clients | grep -qi 'class: org.kde.kate'; then
   kate /etc/nixos/configuration.nix >/dev/null 2>&1 &
   for _ in $(seq 1 50); do
@@ -6,4 +7,5 @@ if ! hyprctl clients | grep -qi 'class: org.kde.kate'; then
     sleep 0.1
   done
 fi
+# Switch to workspace 10
 hyprctl dispatch 'hl.dsp.focus({ workspace = "10" })'
