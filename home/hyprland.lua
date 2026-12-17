@@ -564,6 +564,16 @@ hl.bind("CTRL + Return", hl.dsp.exec_cmd("io.elementary.terminal -n"))
 hl.bind("CTRL + K", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout next"))
 hl.bind("Escape", hl.dsp.exec_cmd("/home/uniarm/.local/bin/keep-popout esc"))
 hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+-- Touchpad tuning: this pad sends short flicks, so the thresholds are lower than the defaults.
+hl.config({
+  gestures = {
+    workspace_swipe_distance = 150,
+    workspace_swipe_cancel_ratio = 0.25,
+    workspace_swipe_min_speed_to_force = 15,
+  },
+})
+-- Best effort: this pad rarely reports a 3-finger pinch.
+hl.gesture({ fingers = 3, direction = "pinchout", action = "fullscreen" })
 
 -- Alt + Backspace -> Delete, Alt + Up/Down -> PageUp/PageDown
 
