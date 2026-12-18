@@ -1,17 +1,32 @@
 #!/bin/sh
 # Safe to repeat: registers extract-here as the archive handler and adds the Thunar actions.
+# Folder where the helper scripts (such as extract-here) are installed.
 B="$HOME/.local/bin"
+# MIME types = the names the system uses for file kinds. This is the list of archive types
+# (zip, rar, 7z, tar, gzip and so on) that Extract Here should handle.
 MIMES="application/zip application/x-rar application/vnd.rar application/x-7z-compressed application/x-tar application/gzip application/x-xz application/x-bzip2 application/x-compressed-tar application/x-bzip-compressed-tar application/x-xz-compressed-tar application/zstd application/x-zstd-compressed-tar"
+# Make sure the folder for personal app launchers exists (-p: no error if it already does).
 mkdir -p "$HOME/.local/share/applications"
+# Write a launcher file (a .desktop file) that describes the "Extract Here" app.
+# Everything printed inside the braces goes into that one file (see the > after the closing brace).
 {
+  # Header lines: this entry is an application called "Extract Here".
   printf '[Desktop Entry]\nType=Application\nName=Extract Here\n'
+  # Exec is the command to run (%F = the selected files; %%F here becomes %F in the file).
+  # NoDisplay=true hides it from the app menu, and Terminal=false means no terminal window opens.
   printf 'Exec=%s/extract-here %%F\nIcon=package-x-generic\nNoDisplay=true\nTerminal=false\n' "$B"
+  # MimeType lists the file types it can open. The echo and tr turn the space-separated
+  # MIMES list into a list separated by semicolons, which is the format the file needs.
   printf 'MimeType=%s;\n' "$(echo $MIMES | tr ' ' ';')"
 } > "$HOME/.local/share/applications/extract-here.desktop"
+# Refresh the system's cache of launchers so the new one is noticed (errors are hidden).
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null
+# If mimeapps.list is a symlink, Nix manages it and it cannot be edited here,
+# so only print a reminder. Otherwise set Extract Here as the default for each archive type.
 if [ -L "$HOME/.config/mimeapps.list" ]; then
   echo "NOTE: mimeapps.list is managed by Nix; set the defaults there"
 else
   for t in $MIMES; do xdg-mime default extract-here.desktop "$t"; done
 fi
+# Finally, run the second script, which adds the right-click actions to Thunar.
 "$B/thunar-actions-setup"

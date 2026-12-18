@@ -1,22 +1,35 @@
 #!/bin/sh
 # helpers-check: verifies the terminal replacement, run-in-terminal, extraction and layout. Exit 1 on any FAIL.
+# bad becomes 1 as soon as any check fails; it is the exit code at the end.
 bad=0
+# Helpers: print an "ok" line, or a FAIL line (no() also records the failure in bad).
 ok() { echo "ok    $*"; }
 no() { echo "FAIL  $*"; bad=1; }
+# Folder where the helper scripts are installed.
 B="$HOME/.local/bin"
+# Each of these programs must be installed (command -v looks for it in PATH).
 for c in unar wl-copy wl-paste wtype notify-send jq io.elementary.terminal; do
   command -v "$c" >/dev/null && ok "$c installed" || no "$c missing"
 done
+# Each helper script must exist and be executable (-x) in that folder.
 for s in run-in-terminal rit-inner rit-prepare term-show extract-here extract-selftest thunar-actions-setup terminal-toggle popout-geom layout-check; do
   [ -x "$B/$s" ] && ok "$s deployed" || no "$s not deployed"
 done
+# Look for the grave (`) key bind in Hyprland's list of key binds.
+# This one only warns, because the output format may differ.
 hyprctl binds 2>/dev/null | grep -q terminal-toggle && ok "grave key -> terminal-toggle" || echo "warn  could not confirm grave bind"
+# Hyprland must report no errors in its config.
 err=$(hyprctl configerrors); [ -z "$err" ] && ok "no Hyprland config errors" || no "config errors: $err"
+# Archive file types should open with extract-here (the default app set in xdg-mime).
 for t in application/zip application/x-rar application/x-7z-compressed application/x-tar application/gzip; do
   [ "$(xdg-mime query default $t)" = extract-here.desktop ] && ok "$t -> extract-here" || no "$t handler is $(xdg-mime query default $t)"
 done
+# Thunar's custom-actions file must contain the "Run in terminal" action.
 grep -q 'Run in terminal' "$HOME/.config/Thunar/uca.xml" 2>/dev/null && ok "Thunar actions present" || no "Thunar actions missing"
+# Run the extraction self-test; if it fails, set bad=1.
 "$B/extract-selftest" || bad=1
+# Run layout-check quietly; if it fails, run it again to show what is wrong.
 "$B/layout-check" >/dev/null && ok "layout-check" || { no "layout-check"; "$B/layout-check"; }
+# Print the final verdict, then exit 0 if all passed or 1 if anything failed.
 [ $bad = 0 ] && echo "ALL OK" || echo "SOME CHECKS FAILED"
 exit $bad

@@ -1,20 +1,37 @@
 #!/usr/bin/env python3
 # Adds "Run in terminal" and "Extract here" to Thunar's right-click menu (safe to repeat).
+# os handles file paths; ElementTree (ET) reads and writes XML, the format Thunar uses.
 import os, xml.etree.ElementTree as ET
+# p = Thunar's file of custom actions (~ is expanded to your home folder).
 p = os.path.expanduser("~/.config/Thunar/uca.xml")
+# A symlink means Nix manages this file and it is read-only, so skip the whole job.
 if os.path.islink(p):
     print("NOTE: uca.xml is managed by Nix; skipping"); raise SystemExit
+# Load the existing actions file, or start an empty <actions> list if there is none yet.
 root = ET.parse(p).getroot() if os.path.exists(p) else ET.Element("actions")
+# have = the names of actions already present. This is what makes the script safe to repeat.
 have = {a.findtext("name") for a in root.findall("action")}
+# Folder where the helper scripts are installed.
 B = os.path.expanduser("~/.local/bin")
+# Helper that adds one menu action. Its parts: uid = a unique id, name = the menu label,
+# cmd = the command to run (%f = the one clicked file, %F = all selected files),
+# patterns = which file names it appears for, kinds = which file types it appears for,
+# icon = the icon name.
 def add(uid, name, cmd, patterns, kinds, icon):
+    # Already in the menu? Then do nothing.
     if name in have: return
+    # Create a new <action> entry, then fill in each of its fields.
     a = ET.SubElement(root, "action")
     for tag, txt in [("icon", icon), ("name", name), ("unique-id", uid), ("command", cmd), ("description", name), ("patterns", patterns)]:
         ET.SubElement(a, tag).text = txt
+    # Each file type becomes an empty tag inside the action, such as <text-files/>.
     for k in kinds: ET.SubElement(a, k)
+# Add the "Run in terminal" action (it uses the run-in-terminal script).
 add("1766000000-1", "Run in terminal", f"{B}/run-in-terminal --file %f", "*", ["other-files", "text-files"], "utilities-terminal")
+# Add the "Extract here" action, shown for common archive file names.
 add("1766000000-2", "Extract here", f"{B}/extract-here %F", "*.zip;*.rar;*.7z;*.tar;*.tar.*;*.tgz;*.gz;*.xz;*.bz2;*.zst", ["other-files"], "package-x-generic")
+# Make sure the Thunar settings folder exists, then tidy the XML indentation and save it.
 os.makedirs(os.path.dirname(p), exist_ok=True)
 ET.indent(root); ET.ElementTree(root).write(p, encoding="UTF-8", xml_declaration=True)
+# Tell the user it is done; already-open Thunar windows need to be reopened.
 print("Thunar actions ready (reopen Thunar windows)")

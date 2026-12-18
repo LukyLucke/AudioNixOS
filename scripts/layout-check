@@ -1,29 +1,55 @@
 #!/bin/sh
 # layout-check: verifies no visible window overlaps the bar and popouts have the expected height.
 # Read-only. Prints OK or a list of problems (exit code 1).
+# POP = the popout-geom helper: the copy next to this script, or else the one in ~/.local/bin.
 POP="$(dirname "$0")/popout-geom"; [ -x "$POP" ] || POP="$HOME/.local/bin/popout-geom"
+# Run the code below (up to PYEOF) with Python. exec replaces the shell, so Python's
+# exit code becomes this script's exit code. The quotes around 'PYEOF' stop the shell
+# from touching $ signs inside the Python code.
 exec python3 - "$POP" <<'PYEOF'
+# --- Python code starts here ---
 import json, subprocess, sys
+# Window classes that count as popouts (floating windows with a fixed expected height).
 POPOUTS = {"thunar", "org.telegram.desktop", "max"}
+# Helper: run "hyprctl <something> -j" and turn its JSON answer into Python data.
 def hc(*a): return json.loads(subprocess.check_output(["hyprctl", *a, "-j"]))
+# m = the monitor that currently has focus.
 m = [x for x in hc("monitors") if x["focused"]][0]
+# scale is the display scaling factor (2 on a HiDPI screen). H = monitor height in
+# layout pixels. ox, oy = the monitor's top-left corner.
 s = m["scale"]; H = round(m["height"] / s)
 ox, oy = m["x"], m["y"]
+# reserved = space taken by bars, as [left, top, right, bottom]. bar_top and bar_bot are
+# the top and bottom bar heights. bad collects the problem messages.
 res = m["reserved"]; bar_top, bar_bot = res[1], res[3]; bad = []
+# Ask popout-geom for the expected popout geometry; the 4th word is the expected height.
 exp_h = int(subprocess.check_output(["sh", sys.argv[1], "left"]).split()[3])
+# id of the special workspace shown on this monitor (0 if none).
 spec = m.get("specialWorkspace", {}).get("id", 0)
+# Look at every window Hyprland knows about.
 for c in hc("clients"):
+    # Skip windows that are hidden, on another monitor, or fullscreen.
     if not c["mapped"] or c["hidden"] or c.get("monitor") != m["id"] or c["fullscreen"]: continue
+    # Skip windows with no workspace, and windows on special workspaces that are not showing
+    # (special workspaces have negative ids).
     wid = c.get("workspace", {}).get("id")
     if wid is None: continue
     if wid < 0 and wid != spec: continue
+    # top and bot = the window's top and bottom edge, relative to this monitor.
+    # name = the window's class (its application name).
     top = c["at"][1] - oy; bot = top + c["size"][1]; name = c["class"]
+    # Does the window reach into the bottom bar? (+1 allows for rounding)
     if bot > H - bar_bot + 1: bad.append(f"{name}: overlaps bottom bar by {bot - (H - bar_bot)}px")
+    # Does the window reach into the top bar?
     if top < bar_top - 1:     bad.append(f"{name}: overlaps top bar by {bar_top - top}px")
+    # A floating popout should have the expected height (3 pixels of tolerance).
     if name in POPOUTS and c["floating"] and abs(c["size"][1] - exp_h) > 3:
         bad.append(f"{name}: popout height {c['size'][1]} but expected {exp_h} (toggle it off and on)")
+# Also report any errors Hyprland found in its own config.
 err = subprocess.run(["hyprctl", "configerrors"], capture_output=True, text=True).stdout.strip()
 if err: bad.append("config errors: " + err.replace("\n", " | "))
+# Print OK, or one PROBLEM line for each issue found.
 print("OK" if not bad else "\n".join("PROBLEM: " + b for b in bad))
+# Exit code 1 if there were problems, otherwise 0.
 sys.exit(1 if bad else 0)
 PYEOF
