@@ -1,27 +1,54 @@
 #!/usr/bin/env python3
 # paste-check: checks that terminal copy/paste behaves normally.
 # Run it by hand in the terminal you want to test.
+#
+# What it does, in plain words:
+#   1. Looks at two settings that affect pasting (a terminal safety setting
+#      and the language/encoding setting).
+#   2. Asks you to copy and paste a short sample text, then inspects exactly
+#      which bytes the terminal sent.
+#   3. Prints "ok" or "FAIL" for each check and exits with code 1 if any failed.
+#
+# Nothing here changes your system. It only reads settings and listens to
+# what the terminal sends while you paste.
+
+# Standard-library modules only, so nothing extra needs installing:
+#   os        - environment variables and low-level reading
+#   select    - wait until input arrives (with a time limit)
+#   subprocess- run the gsettings command
+#   sys       - standard input/output and the exit code
+#   termios/tty - switch the terminal into "raw" mode so we see every byte
 import os, select, subprocess, sys, termios, tty
 
+# The text you will be asked to copy. It has an accent, an umlaut, a check
+# mark and a line break, so it also tests UTF-8 and multi-line pasting.
 SAMPLE = "line one: héllo wörld ✓\nline two: end"
+# Counts how many checks failed.
 fails = 0
 
+# Prints a passing check.
 def ok(msg):
     print(f"  ok   {msg}")
 
+# Prints a failing check and adds one to the failure counter.
 def bad(msg):
     global fails
     fails += 1
     print(f"  FAIL {msg}")
 
 print("==> settings")
+# Ask the elementary Terminal settings whether its "unsafe paste" warning is on.
+# That warning is a dialog shown before pasting risky multi-line text.
 try:
     v = subprocess.run(
         ["gsettings", "get", "io.elementary.terminal.settings", "unsafe-paste-alert"],
         capture_output=True, text=True).stdout.strip()
 except FileNotFoundError:
+    # gsettings is not installed, so we cannot read the setting.
     v = "gsettings not found"
 ok("unsafe-paste-alert is on") if v == "true" else bad(f"unsafe-paste-alert is '{v}' (want true)")
+# Check that the language setting says UTF-8, which is needed for characters
+# like é, ö and ✓ to survive a paste.
 lang = os.environ.get("LANG", "").upper()
 ok(f"locale is UTF-8 ({lang})") if ("UTF-8" in lang or "UTF8" in lang) else bad(f"locale not UTF-8: '{lang}'")
 
@@ -31,19 +58,27 @@ print("appears), then wait a second. Nothing should run.\n")
 print(SAMPLE + "\n")
 sys.stdout.flush()
 
+# Remember the terminal's current mode so we can restore it afterwards.
 fd = sys.stdin.fileno()
 old = termios.tcgetattr(fd)
-sys.stdout.write("\x1b[?2004h")  # ask the terminal to wrap pastes in markers
+# Turn on "bracketed paste": the terminal then wraps anything you paste in
+# special start/end markers. That lets a shell tell a paste from typing.
+sys.stdout.write("\x1b[?2004h")
 sys.stdout.flush()
 data = b""
 try:
+    # Raw mode: hand us every byte as-is, with no line editing or echo.
     tty.setraw(fd)
     while True:
+        # Wait up to 60 seconds for the first byte. After something has
+        # arrived, wait only 1 second of silence, which means the paste ended.
         ready, _, _ = select.select([fd], [], [], 1.0 if data else 60)
         if not ready:
             break
         data += os.read(fd, 4096)
 finally:
+    # Always put the terminal back to normal, even if something went wrong,
+    # and turn bracketed paste off again.
     termios.tcsetattr(fd, termios.TCSADRAIN, old)
     sys.stdout.write("\x1b[?2004l")
     sys.stdout.flush()
@@ -52,13 +87,20 @@ print("==> result")
 if not data:
     bad("nothing was pasted within 60 seconds")
 else:
+    # Turn the raw bytes into text. Invalid bytes become the "\ufffd" symbol.
     text = data.decode("utf-8", "replace")
+    # The start marker is ESC[200~ and the end marker is ESC[201~.
     markers = "\x1b[200~" in text and "\x1b[201~" in text
     ok("bracketed paste markers received") if markers else bad("no bracketed paste markers (shell cannot tell paste from typing)")
+    # Strip the markers and normalise line endings (the terminal may send
+    # carriage returns) so we can compare with the original sample.
     body = text.replace("\x1b[200~", "").replace("\x1b[201~", "")
     body = body.replace("\r\n", "\n").replace("\r", "\n").strip()
     ok("text arrived exactly as copied") if body == SAMPLE else bad(f"text differs: {body!r}")
+    # Look for a broken character or a non-breaking space (byte A0), which
+    # signals an encoding problem in the paste path.
     ("\ufffd" in body or "\xa0" in body) and bad("stray or broken bytes found (like the <a0> problem)")
 
+# Final summary line, and exit code 0 (all good) or 1 (something failed).
 print(f"\n{'all checks passed' if fails == 0 else str(fails) + ' check(s) failed'}")
 sys.exit(1 if fails else 0)
