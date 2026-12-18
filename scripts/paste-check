@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+# paste-check: checks that terminal copy/paste behaves normally.
+# Run it by hand in the terminal you want to test.
+import os, select, subprocess, sys, termios, tty
+
+SAMPLE = "line one: héllo wörld ✓\nline two: end"
+fails = 0
+
+def ok(msg):
+    print(f"  ok   {msg}")
+
+def bad(msg):
+    global fails
+    fails += 1
+    print(f"  FAIL {msg}")
+
+print("==> settings")
+try:
+    v = subprocess.run(
+        ["gsettings", "get", "io.elementary.terminal.settings", "unsafe-paste-alert"],
+        capture_output=True, text=True).stdout.strip()
+except FileNotFoundError:
+    v = "gsettings not found"
+ok("unsafe-paste-alert is on") if v == "true" else bad(f"unsafe-paste-alert is '{v}' (want true)")
+lang = os.environ.get("LANG", "").upper()
+ok(f"locale is UTF-8 ({lang})") if ("UTF-8" in lang or "UTF8" in lang) else bad(f"locale not UTF-8: '{lang}'")
+
+print("==> paste test")
+print("Copy the two lines below, paste them here (click Paste if a dialog")
+print("appears), then wait a second. Nothing should run.\n")
+print(SAMPLE + "\n")
+sys.stdout.flush()
+
+fd = sys.stdin.fileno()
+old = termios.tcgetattr(fd)
+sys.stdout.write("\x1b[?2004h")  # ask the terminal to wrap pastes in markers
+sys.stdout.flush()
+data = b""
+try:
+    tty.setraw(fd)
+    while True:
+        ready, _, _ = select.select([fd], [], [], 1.0 if data else 60)
+        if not ready:
+            break
+        data += os.read(fd, 4096)
+finally:
+    termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    sys.stdout.write("\x1b[?2004l")
+    sys.stdout.flush()
+
+print("==> result")
+if not data:
+    bad("nothing was pasted within 60 seconds")
+else:
+    text = data.decode("utf-8", "replace")
+    markers = "\x1b[200~" in text and "\x1b[201~" in text
+    ok("bracketed paste markers received") if markers else bad("no bracketed paste markers (shell cannot tell paste from typing)")
+    body = text.replace("\x1b[200~", "").replace("\x1b[201~", "")
+    body = body.replace("\r\n", "\n").replace("\r", "\n").strip()
+    ok("text arrived exactly as copied") if body == SAMPLE else bad(f"text differs: {body!r}")
+    ("\ufffd" in body or "\xa0" in body) and bad("stray or broken bytes found (like the <a0> problem)")
+
+print(f"\n{'all checks passed' if fails == 0 else str(fails) + ' check(s) failed'}")
+sys.exit(1 if fails else 0)
