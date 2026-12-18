@@ -902,6 +902,7 @@ in
     kdePackages.dolphin
     kdePackages.kate
     kdePackages.ktexteditor
+    kdePackages.okular
     vim
     nano
     hyprsunset
