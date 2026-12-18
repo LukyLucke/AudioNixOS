@@ -296,7 +296,7 @@ hl.on("hyprland.start", function()
   -- Copy-on-select: whatever you highlight is also put in the normal clipboard,
   -- so Ctrl+V pastes it. The empty-check stops a plain click (which clears
   -- the selection) from wiping your clipboard.
-  hl.exec_cmd([[wl-paste -p --watch sh -c 't=$(mktemp); cat >"$t"; [ -s "$t" ] && wl-copy <"$t"; rm -f "$t"']])
+--   hl.exec_cmd([[wl-paste -p --watch sh -c 't=$(mktemp); cat >"$t"; [ -s "$t" ] && wl-copy <"$t"; rm -f "$t"']])
   hl.exec_cmd("hyprshell run")
 end)
 
