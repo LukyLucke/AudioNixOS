@@ -534,12 +534,12 @@ in
       source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 
       # Start Starship prompt.
-      eval "$(${pkgs.starship}/bin/starship init zsh)"
+      # eval "$(${pkgs.starship}/bin/starship init zsh)"
     '';
   };
 
   # Enable Starship through NixOS.
-  programs.starship.enable = true;
+  programs.starship.enable = false;
   programs.starship.settings = {
     # Hide the Perl and Python version indicators in the prompt
     perl.disabled = true;
