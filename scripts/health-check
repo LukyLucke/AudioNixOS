@@ -1,20 +1,33 @@
 #!/bin/sh
 # health-check: quick PASS/FAIL report for the nixos-config setup.
+# Where the repo lives, and where the helper scripts are linked.
 R="$HOME/nixos-config"
 BIN="$HOME/.local/bin"
+# bad becomes 1 as soon as any check fails; it is the exit code at the end.
 bad=0
+# Helpers: print a PASS or FAIL line (fail also records the failure).
 pass() { echo "PASS  $*"; }
 fail() { echo "FAIL  $*"; bad=1; }
+# Go to the repo; if that is impossible, nothing else can be checked.
 cd "$R" || { echo "FAIL  cannot cd to $R"; exit 1; }
 
+# Show which git branch is checked out.
 echo "branch: $(git rev-parse --abbrev-ref HEAD)"
+# Pass when there are no uncommitted changes (or when ALLOW_DIRTY is set).
 if [ -z "$(git status --porcelain)" ] || [ -n "${ALLOW_DIRTY:-}" ]; then pass "git tree clean"; else fail "git tree not clean"; git status --short; fi
+# The old perplexity-toggle link should be gone.
 [ ! -e "$BIN/perplexity-toggle" ] && pass "perplexity-toggle removed" || fail "perplexity-toggle still linked"
+# These helper scripts must exist and be executable (-x) in the bin folder.
 for n in popout-toggle thunar-toggle terminal-toggle bind-check; do
   [ -x "$BIN/$n" ] && pass "$n linked" || fail "$n missing in $BIN"
 done
+# Check that the bin folder is part of PATH, so the scripts can be run by name.
 case ":$PATH:" in *":$BIN:"*) pass "$BIN is in PATH" ;; *) fail "$BIN is not in PATH" ;; esac
+# Run bind-check (silently) if it exists; on failure, run it again to show its output.
 if [ -x "$BIN/bind-check" ]; then "$BIN/bind-check" >/dev/null && pass "bind-check" || { fail "bind-check"; "$BIN/bind-check"; }; fi
+# Search the whole repo (except .git and this file) for leftover "perplexity" text.
 if grep -rniI perplexity . --exclude-dir=.git --exclude=health-check >/dev/null; then fail "perplexity still mentioned"; else pass "no perplexity mentions"; fi
+# If hyprctl can list monitors, Hyprland is running and answering.
 if hyprctl monitors -j >/dev/null 2>&1; then pass "Hyprland responds"; else fail "Hyprland not responding"; fi
+# Exit 0 if everything passed, 1 if anything failed.
 exit "$bad"

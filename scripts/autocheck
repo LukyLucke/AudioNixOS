@@ -1,24 +1,38 @@
 #!/usr/bin/env bash
+# autocheck: safe pre-flight check. It tests the config but never switches to it.
+# Usage: scripts/autocheck [hostname]   (hostname defaults to Unibook)
+
+# Strict mode: -e stops at the first error, -u treats unset variables as errors,
+# -o pipefail makes a pipeline fail if any command in it fails.
 set -euo pipefail
+# Move to the repo root (the folder above scripts/), so it works from anywhere.
 cd "$(dirname "$0")/.."
+# First argument is the host to build; if none is given, use Unibook.
 host="${1:-Unibook}"
 
+# Step 1: show uncommitted changes (short format) so you know what is being checked.
 echo "==> git status"
 git status --short
 
+# Step 2: check every Lua config file for syntax errors, without running it.
 echo "==> lua syntax (home/*.lua)"
+# Use luac (the Lua compiler) if installed; otherwise fetch it temporarily with nix.
 if command -v luac >/dev/null; then
   luac=(luac)
 else
   luac=(nix shell nixpkgs#lua5_4 -c luac)
 fi
+# -p means parse only. Print "ok" for each file that parses.
 for f in home/*.lua; do "${luac[@]}" -p "$f" && echo "ok $f"; done
 
+# Step 3: evaluate the flake and look for mistakes, without building anything.
 echo "==> flake check"
 nix flake check --no-build
 
+# Step 4: build the full system for real, but do not activate it.
 echo "==> build (no switch)"
 nixos-rebuild build --flake ".#$host"
+# The build leaves a "result" link behind; remove it to keep the repo clean.
 rm -f result
 
 echo "==> all checks passed"
