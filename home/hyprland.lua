@@ -752,3 +752,12 @@ if hl.plugin.hyprbars ~= nil then
     action = "hyprctl dispatch movetoworkspacesilent special:minimized",
   })
 end
+
+-- Sota Connect: always open as a floating window
+hl.window_rule({
+  name = "sota-connect-float",
+  match = { class = "^org\\.interhive\\.sota\\.connect$" },
+  float = true,
+  center = true,
+  size = "430 820",
+})

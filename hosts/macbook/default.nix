@@ -64,6 +64,7 @@ in
   imports = [
     ./hardware-configuration.nix
     ./sota.nix
+    ./android.nix
     ../../packages/happ.nix
     ../../WaySwitch/packaging/nix/module.nix
     # keyd key remapping (Command/Control keys)
