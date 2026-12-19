@@ -63,6 +63,7 @@ in
   # -------------------------------------------------------------------
   imports = [
     ./hardware-configuration.nix
+    ./sota.nix
     ../../packages/happ.nix
     ../../WaySwitch/packaging/nix/module.nix
     # keyd key remapping (Command/Control keys)
@@ -487,7 +488,7 @@ in
   };
 
   # Enable Starship through NixOS.
-  programs.starship.enable = false;
+  programs.starship.enable = true;
   programs.starship.settings = {
     # Hide the Perl and Python version indicators in the prompt
     perl.disabled = true;
