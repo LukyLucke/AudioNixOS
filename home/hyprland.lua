@@ -726,8 +726,8 @@ hl.bind("ALT + Up",        hl.dsp.send_shortcut({ mods = "", key = "Prior" }))
 hl.bind("ALT + Down",      hl.dsp.send_shortcut({ mods = "", key = "Next" }))
 
 -- Run selected text / files in the dropdown terminal (scripts/run-in-terminal)
-hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --selection"))
-hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --paste --selection"))
+-- hl.bind("SUPER + SHIFT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --selection"))
+-- hl.bind("SUPER + SHIFT + ALT + R", hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/run-in-terminal --paste --selection"))
 
 -- Terminal transparency (75% opacity)
 hl.window_rule({

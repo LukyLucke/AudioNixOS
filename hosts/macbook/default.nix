@@ -471,71 +471,19 @@ in
   # ===================================================================
   programs.amnezia-vpn.enable = true;
 
-  # ===================================================================
-  # ZSH SHELL FOR WAYLAND / HYPRLAND
-  #
-  # This is a fast, minimal zsh setup:
-  #   - zsh for the interactive shell
-  #   - Starship for the prompt
-  #   - zsh-autosuggestions for history suggestions
-  #   - zsh-syntax-highlighting for command coloring
-  #
-  # It works well with Kitty and Hyprland on Wayland.
-  # ===================================================================
-  programs.zsh = {
-    enable = true;
 
-    # Enable zsh completion.
-    enableCompletion = true;
-
-    # Number of history entries kept in memory.
-    histSize = 10000;
-
-    # Keep command history between terminal windows and reboots.
-    histFile = "$HOME/.zsh_history";
-
-    # Useful command shortcuts.
-    shellAliases = {
-      ll = "ls -lah";
-      la = "ls -la";
-      # rebuild: apply the system configuration
-      rebuild = "sudo nixos-rebuild switch";
-      # update: refreshes old-style channels and rebuilds; flake inputs are updated with `nix flake update` instead
-      update = "sudo nix-channel --update && sudo nixos-rebuild switch";
-      # status <service>: show whether a service is running
-      status = "systemctl status";
-      # logs: recent system log with explanations
-      logs = "journalctl -xe";
-    };
-
-    # Interactive zsh settings.
-    interactiveShellInit = ''
-      # History settings.
-      HISTSIZE=10000
-      SAVEHIST=10000
-      HISTFILE="$HOME/.zsh_history"
-      # SHARE_HISTORY: all open terminals share one live history
-      setopt SHARE_HISTORY
-      # Remove older duplicates of a command from the history
-      setopt HIST_IGNORE_ALL_DUPS
-
-      # History search with Up/Down arrows.
-      bindkey '^[[A' history-search-backward
-      bindkey '^[[B' history-search-forward
-
-      # Better directory navigation.
-      # autocd: typing just a folder name changes into it
-      setopt autocd
-
-      # Load zsh-autosuggestions.
-      source ${pkgs.zsh-autosuggestions}/share/zsh-autosuggestions/zsh-autosuggestions.zsh
-
-      # Load syntax highlighting last.
-      source ${pkgs.zsh-syntax-highlighting}/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-
-      # Start Starship prompt.
-      # eval "$(${pkgs.starship}/bin/starship init zsh)"
-    '';
+  # Shell aliases (apply to every shell, including bash).
+  environment.shellAliases = {
+    ll = "ls -lah";
+    la = "ls -la";
+    # rebuild: apply the system configuration
+    rebuild = "sudo nixos-rebuild switch";
+    # update: refreshes old-style channels and rebuilds; flake inputs are updated with `nix flake update` instead
+    update = "sudo nix-channel --update && sudo nixos-rebuild switch";
+    # status <service>: show whether a service is running
+    status = "systemctl status";
+    # logs: recent system log with explanations
+    logs = "journalctl -xe";
   };
 
   # Enable Starship through NixOS.
@@ -929,11 +877,8 @@ in
     pkgs.wtype
     moonlight-qt
 
-    # ---------------- Zsh and prompt ----------------
-    zsh
+    # ---------------- Prompt ----------------
     starship
-    zsh-autosuggestions
-    zsh-syntax-highlighting
 
     # ---------------- AmneziaVPN GUI client ----------------
     # The NixOS module above also enables the AmneziaVPN integration.
@@ -975,8 +920,8 @@ in
   users.users.uniarm = {
     isNormalUser = true;
 
-    # Use zsh as the default login shell for this user.
-    shell = pkgs.zsh;
+    # Use bash as the default login shell for this user.
+    shell = pkgs.bash;
 
     # wheel: allows sudo/admin commands.
     # networkmanager: allows managing Wi-Fi and networks.
